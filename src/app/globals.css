@@ -459,3 +459,15 @@
 .chosen-theme img { display: block; width: 100%; height: auto; border-radius: 8px; margin-bottom: 10px; }
 .chosen-theme p { color: #c3cfdf; }
 .chosen-theme a { display: inline-flex; align-items: center; min-height: 44px; color: #8ebcff; }
+
+/* Ezber uygulama sayfası */
+.ezber-icon { margin-bottom: 20px; border-radius: 16px; }
+.ezber-status { color: #8ebcff !important; }
+.ezber-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.ezber-shots { display: flex; justify-content: center; gap: clamp(12px, 3vw, 24px); }
+.ezber-shots img { width: min(46%, 230px); height: auto; border: 1px solid #303c50; border-radius: clamp(18px, 4vw, 30px); }
+.legal-doc h3 { margin: 26px 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+.legal-doc :is(h2, h3, p, li) { overflow-wrap: anywhere; }
+.ezber-page .legal-doc ul { margin-bottom: 14px; list-style: disc; }
+.ezber-page .legal-doc p + p { margin-top: 10px; }
+.ezber-page .legal-doc > :first-child, .ezber-page .legal-doc > :first-child > h3 { margin-top: 0; }
