@@ -6,7 +6,7 @@ import { siteConfig } from "@/data/site";
 
 const url = `${siteConfig.url}/ezber`;
 const title = "Ezber: sure ve dua ezberleme uygulaması";
-const description = "Kısa sureleri ve namaz dualarını küçük derslerle ezberleyin. Namaz vakitleri, kıble ve Kur'an meali de içinde. Ücretsiz, reklamsız, hesapsız.";
+const description = "Kısa sureleri ve namaz dualarını küçük derslerle ezberleyin. Namaz vakitleri ve kıble de içinde. Ücretsiz, reklamsız, hesapsız.";
 
 export const metadata: Metadata = {
   title,
@@ -24,7 +24,7 @@ const UPDATED = "18 Aralık 2026";
 const features = [
   { title: "Kısa dersler", text: "13 kısa sure ve 8 dua, kolaydan zora. Unuttuklarınız doğru zamanda yeniden karşınıza gelir." },
   { title: "Namaz", text: "Şehrinize göre vakitler, sessiz bildirim, kılınan ve kazaya kalan namazların takibi, tesbihat." },
-  { title: "Kur'an ve meal", text: "114 surenin Arapçası. Türkçe, İngilizce ve Rusça meal." },
+  { title: "Kartlar ve widget", text: "Cuma, kandil ve bayramlar için paylaşılabilir kartlar. Ana ekranda günün vakitleri." },
   { title: "Kıble", text: "Pusula güvenilir değilse yanlış yön göstermez, sizi uyarır." },
 ];
 
@@ -55,7 +55,7 @@ export default function EzberPage() {
         </div>
         <div className="sales-hero-visual ezber-shots">
           <Image src="/ezber/yol.jpg" alt="Ezber'de Yol ekranı: sureler bir tespih gibi sıralı, altta derse başla düğmesi" width={721} height={1568} sizes="(max-width: 480px) 40vw, 230px" priority />
-          <Image src="/ezber/okuma.jpg" alt="Felak suresinin Arapçası, okunuşu ve Türkçe meali" width={721} height={1568} sizes="(max-width: 480px) 40vw, 230px" priority />
+          <Image src="/ezber/okuma.jpg" alt="Felak suresinin Arapçası ve okunuşu" width={721} height={1568} sizes="(max-width: 480px) 40vw, 230px" priority />
         </div>
       </header>
 
@@ -118,7 +118,6 @@ export default function EzberPage() {
         <div className="legal-doc">
           <ul>
             <li>Kur&apos;an metni: <a href="https://tanzil.net">Tanzil Project</a>, CC BY 3.0. Metin değiştirilmeden kullanılır.</li>
-            <li>Mealler: <a href="https://quranenc.com">QuranEnc.com</a>, Rowwad Çeviri Merkezi (Türkçe 1.0.4, İngilizce 1.0.22, Rusça 1.0.1).</li>
             <li>Tecvit işaretleri: <a href="https://github.com/cpfair/quran-tajweed">cpfair/quran-tajweed</a>, CC BY 4.0.</li>
             <li>Namaz dualarının Arapça yazımı: Diyanet Elif-Ba (2024), s. 26–28.</li>
           </ul>
