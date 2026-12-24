@@ -21,6 +21,17 @@ Davranış:
 - E-posta anahtarı yoksa başvuru yine kaydedilir; `notify_status` = `skipped`. E-posta gitmezse `failed`.
 - Başvuruları Supabase > Table Editor'de görürsünüz; `status` sütunu (`new`, `contacted`, `quoted`, `won`, `lost`, `spam`) takip içindir.
 
+## Veritabanının uyanık kalması
+
+Supabase'in ücretsiz planı, bir hafta az kullanılan projeyi durdurur. Proje durunca başvuru formu kayıt almaz, İkiz Kum sayımı da bekler. Bunu önlemek için Vercel her gün altı kez `GET /api/uyanik` adresini çağırır (`vercel.json`); uç, başvuru tablosuna formun da kullandığı sayım sorgusunu yollar.
+
+- Yanıt 204 ise veritabanı açık, 503 ise durmuş ya da ulaşılamıyordur: `curl -s -o /dev/null -w "%{http_code}\n" https://www.emirr.com.tr/api/uyanik`
+- Uyumayı büyük ihtimalle önler; Supabase bunun için kesin söz vermiyor, kesin çözüm ücretli plan. Supabase durdurmadan yaklaşık bir hafta önce ve durdurunca hesabın e-postasına yazar.
+- Proje durduysa Supabase panelinde açıp "Resume project" deyin. Birkaç dakika sürer, kayıtlar yerinde kalır.
+- Adres herkese açıktır ama girdi almaz, yalnız okur ve veri döndürmez; bu yüzden ayrı bir anahtar (`CRON_SECRET`) konmadı.
+- Ücretsiz Vercel planında bir zamanlama satırı günde en çok bir kez çalışabilir, daha sık bir ifade yayını durdurur. Altı ayrı satır bundan. Saatler UTC'dir ve görev o saatin içinde herhangi bir dakikada çalışır.
+- Görevler yalnız canlı yayında çalışır; geçmişi Vercel > Observability > Schedules > Cron Jobs ekranındadır.
+
 ## Güvenlik katmanları
 
 - Tablo: RLS açık ve zorunlu, `anon`/`authenticated` yetkileri geri alınmış, politika yok. Yalnız sunucudaki `service_role` anahtarı erişir; bu anahtar `NEXT_PUBLIC_` ile başlamaz ve tarayıcıya gitmez.
@@ -36,7 +47,7 @@ Captcha eklenmedi. Yoğun spam gelirse Cloudflare Turnstile en küçük eklemedi
 
 | Komut | Ne yapar |
 |---|---|
-| `npm test` | Şema, fiyat, WhatsApp, başvuru ucu ve İkiz Kum sayımı (sahte Supabase ve e-posta), 30 test |
+| `npm test` | Şema, fiyat, WhatsApp, başvuru ucu, İkiz Kum sayımı ve veritabanını uyanık tutan uç (sahte Supabase ve e-posta), 33 test |
 | `PLAYWRIGHT_FROM=… node --import tsx tests/e2e/sales.mjs` | `npm run build` sonrası gerçek sunucu + sahte uçlar + Chromium/WebKit, masaüstü ve iPhone, 33 test |
 | `PGLITE_FROM=… node supabase/tests/rls.mjs` | Migration'ı gerçek PostgreSQL motorunda çalıştırır; RLS ve kısıtları doğrular, 19 test |
 | `node scripts/check-live-rls.mjs` | Gerçek Supabase projesinde anon erişimini dener |

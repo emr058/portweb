@@ -7,7 +7,7 @@ Akış: oyun → `POST /api/ikizkum` (yalnız bilinen olay adları geçer) → S
 ## Kurulum (bir kez)
 
 1. Supabase > SQL Editor'de `supabase/migrations/002_ikizkum_sayim.sql` dosyasını çalıştırın. Yeni anahtar gerekmez, site başvuru formunun `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` değişkenlerini kullanır.
-2. Deneyin. Yanıt 204 ise sayım çalışıyor, 503 ise tablo açılmamış ya da veritabanına ulaşılamıyordur. `deneme` olayı özette görünmez.
+2. Deneyin. Yanıt 204 ise sayım çalışıyor, 503 ise tablo açılmamış ya da veritabanına ulaşılamıyordur (proje durmuş olabilir, bkz. `web-satis.md`). `deneme` olayı özette görünmez.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Origin: https://www.emirr.com.tr" -d '["deneme"]' https://www.emirr.com.tr/api/ikizkum
