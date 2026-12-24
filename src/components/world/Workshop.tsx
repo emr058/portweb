@@ -38,7 +38,7 @@ function Gear({ className }: { className: string }) {
   </svg>;
 }
 
-// Oyun, sitenin menüsü olmadan açılan ayrı bir sayfa (public/ikizkum). Link onu site sayfası sanıp ön yüklemeye çalışır; düz bağlantı doğrudan açar.
+// Oyunlar, sitenin menüsü olmadan açılan ayrı sayfalar (public/ikizkum, public/kumatolyesi). Link onları site sayfası sanıp ön yüklemeye çalışır; düz bağlantı doğrudan açar.
 function ItemLink({ href, standalone, className, children }: { href: string; standalone?: boolean; className?: string; children: ReactNode }) {
   return standalone ? <a href={href} className={className}>{children}</a> : <Link href={href} className={className}>{children}</Link>;
 }
