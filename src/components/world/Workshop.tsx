@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Download, X, ArrowLeft } from "lucide-react";
@@ -36,6 +36,11 @@ function Gear({ className }: { className: string }) {
     {Array.from({ length: 8 }, (_, i) => <rect key={i} x="17" y="1" width="6" height="9" rx="1.5" transform={`rotate(${i * 45} 20 20)`} />)}
     <circle cx="20" cy="20" r="13" /><circle cx="20" cy="20" r="5" fill="#0b1525" />
   </svg>;
+}
+
+// Oyun, sitenin menüsü olmadan açılan ayrı bir sayfa (public/ikizkum). Link onu site sayfası sanıp ön yüklemeye çalışır; düz bağlantı doğrudan açar.
+function ItemLink({ href, standalone, className, children }: { href: string; standalone?: boolean; className?: string; children: ReactNode }) {
+  return standalone ? <a href={href} className={className}>{children}</a> : <Link href={href} className={className}>{children}</Link>;
 }
 
 export function Workshop() {
@@ -93,6 +98,8 @@ export function Workshop() {
     <span>{link.label[language]}</span><small>{link.detail}</small>{link.download ? <Download size={16} /> : <ArrowUpRight size={16} />}
   </a>)}</div>;
 
+  const nowLinks = activeProjects.map(item => item.href ? <ItemLink key={item.title.en} href={item.href} standalone={item.standalone}><span>{item.title[language]}</span><ArrowUpRight size={14} /></ItemLink> : <button key={item.title.en} onClick={() => open("aktif")}><span>{item.title[language]}</span><ArrowUpRight size={14} /></button>);
+
   function content(region: WorldRegion, prefix = "world") {
     return <>
       <p className="world-eyebrow" style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")} / {region.name[language]}</p>
@@ -100,7 +107,7 @@ export function Workshop() {
       <div className="world-items">{region.panel.items.map(item => <article key={item.title.en} className={item.level ? `world-level-${item.level}` : undefined}>
         <h3>{item.active && <i className="world-live" aria-label={tr ? "Devam ediyor" : "Current"} />}{item.title[language]}</h3><p>{item.description[language]}</p>
         {item.tags && <ul className="world-tags">{item.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
-        {item.href && <Link className="world-item-link" href={item.href}>{tr ? "Demoyu ve ekranları gör" : "See the demo and screens"}<ArrowUpRight size={14} /></Link>}
+        {item.href && <ItemLink className="world-item-link" href={item.href} standalone={item.standalone}>{item.linkLabel?.[language] ?? (tr ? "Demoyu ve ekranları gör" : "See the demo and screens")}<ArrowUpRight size={14} /></ItemLink>}
       </article>)}</div>
       {region.panel.link && <Link className="world-action" href={region.panel.link.href}>{region.panel.link.label[language]}<ArrowUpRight size={16} /></Link>}
       {region.id === "iletisim" && contact}
@@ -131,7 +138,7 @@ export function Workshop() {
         <p className="world-title">{tr ? <>Yazılım mühendisi<br />Full stack ve otomasyon</> : <>Software engineer<br />Full stack and automation</>}</p>
         </div><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" priority /></div>
         <div className="world-roles">{currentRoles.map((role, index) => <p key={role.company} className={`world-role-${index + 1}`}><strong><i className="world-live" aria-label={tr ? "Devam ediyor" : "Current"} />{role.company}</strong><span>{role.role[language]}</span></p>)}</div>
-        <div className="world-now"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{activeProjects.map(item => item.href ? <Link key={item.title.en} href={item.href}><span>{item.title[language]}</span><ArrowUpRight size={14} /></Link> : <button key={item.title.en} onClick={() => open("aktif")}><span>{item.title[language]}</span><ArrowUpRight size={14} /></button>)}</div>
+        <div className="world-now"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{nowLinks}</div>
         <p className="world-intro">{tr ? "Aile atölyemizde CNC tornanın teknik tarafındayım, Adaant Bilişim Teknolojileri'nde full stack developer olarak çalışıyorum. Küçük işletmelere satış siteleri ve iş takip araçları yapıyorum." : "I handle the technical side of our family CNC turning shop and work as a full stack developer at Adaant Bilişim Teknolojileri. I also build sales websites and job-tracking tools for small businesses."}</p>
         <div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}<ArrowUpRight size={16} /></a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}<Download size={16} /></a></div>
         <nav className="world-index" aria-label={tr ? "Atölye bölgeleri" : "Workshop regions"}>{worldRegions.map(region => <button key={region.id} onClick={() => open(region.id)}><span style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")}</span><span><strong>{region.name[language]}</strong><small>{region.description[language]}</small></span><ArrowUpRight size={15} /></button>)}</nav>
@@ -139,7 +146,7 @@ export function Workshop() {
     </section>
 
     <section className="world-mobile-index" aria-label={tr ? "Atölye bölgeleri" : "Workshop regions"}>
-      <div className="world-mobile-intro"><div className="world-hero"><h1>{siteConfig.name}</h1><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" /></div><p>{tr ? "Yazılım mühendisi · full stack ve otomasyon" : "Software engineer · full stack and automation"}</p><p>{currentRoles.map(role => role.company).join(" · ")}</p><div className="world-now world-now-mobile"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{activeProjects.map(item => item.href ? <Link key={item.title.en} href={item.href}><span>{item.title[language]}</span><ArrowUpRight size={14} /></Link> : <button key={item.title.en} onClick={() => open("aktif")}><span>{item.title[language]}</span><ArrowUpRight size={14} /></button>)}</div><div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}</a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}</a></div></div>
+      <div className="world-mobile-intro"><div className="world-hero"><h1>{siteConfig.name}</h1><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" /></div><p>{tr ? "Yazılım mühendisi · full stack ve otomasyon" : "Software engineer · full stack and automation"}</p><p>{currentRoles.map(role => role.company).join(" · ")}</p><div className="world-now world-now-mobile"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{nowLinks}</div><div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}</a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}</a></div></div>
       {worldRegions.map(region => <button key={region.id} onClick={() => open(region.id)}><span style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")}</span><span><strong>{region.name[language]}</strong><small>{region.description[language]}</small></span><ArrowUpRight size={18} /></button>)}
     </section>
     <dialog ref={dialog} className="world-sheet" aria-labelledby={selected ? `sheet-title-${selected.id}` : undefined} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) close(); } }}>

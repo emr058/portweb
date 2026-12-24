@@ -2,7 +2,7 @@ import { currentlyBuildingProjects, siteConfig } from "./site";
 import { careerTimeline } from "./career";
 
 type Text = { tr: string; en: string };
-export interface WorldItem { title: Text; description: Text; tags?: readonly string[]; level?: 1 | 2 | 3; active?: boolean; href?: string }
+export interface WorldItem { title: Text; description: Text; tags?: readonly string[]; level?: 1 | 2 | 3; active?: boolean; href?: string; linkLabel?: Text; standalone?: boolean }
 export interface WorldRegion {
   id: string;
   hotkey: number;
@@ -31,6 +31,7 @@ export const worldContactLinks = [
 export const activeProjects: WorldItem[] = [
   { href: "/projects/telefon-magazasi", title: { tr: "Telefon servis ve satış sitesi", en: "Phone repair and sales website" }, description: { tr: "Bir telefon dükkânı için satış ve teknik servis sitesi. Dükkân sahibi ürünü telefonundan ekliyor, siparişler havale ve WhatsApp ile geliyor. Altyapıyı başka dükkânlara da kurulabilecek şekilde hazırladım.", en: "A sales and repair website for a phone shop. The owner adds products from their phone, and orders come in by bank transfer or WhatsApp. I built it so it can be set up for other shops too." }, tags: ["Next.js", "Supabase", "Vercel"] },
   { href: "/projects/kesici-takim-magazasi", title: { tr: "Kesici takım mağazası", en: "Cutting tools store" }, description: { tr: "Kesici takım ve teknik hırdavat satan bir tedarikçi için mağaza. Uç koduyla arama, kategori ve marka listeleri, mobilden ürün ekleme. Telefon mağazasıyla aynı altyapıyı kullanıyor.", en: "A store for a supplier of cutting tools and workshop supplies: search by insert code, category and brand lists, product entry from a phone. It runs on the same base as the phone store." }, tags: ["Next.js", "Supabase", "Vercel"] },
+  { href: "/ikizkum", standalone: true, linkLabel: { tr: "Oyna", en: "Play" }, title: { tr: "İkiz Kum · bulmaca oyunu", en: "İkiz Kum · puzzle game" }, description: { tr: "Telefonda ve bilgisayarda tarayıcıdan oynanan 30 bölümlük kum bulmacası. Bir renge basınca kum iki kapta birden akıyor, hamleler bitmeden ikisini de boşaltmak gerekiyor. Üyelik istemiyor.", en: "A 30-level sand puzzle that runs in the browser on phones and computers. Tap a color and the sand flows in both jars at once; empty both before you run out of moves. No sign-up. The game is in Turkish." }, tags: ["JavaScript", "Canvas"] },
 ];
 
 const careerItems = [...currentRoles, ...careerTimeline.filter(step => !currentRoles.includes(step) && step.company !== "Independent Product Builder").reverse()].map((step, index) => ({ level: (index < 2 ? index + 1 : 3) as 1 | 2 | 3, active: index < 2, title: { tr: step.company, en: step.company }, description: { tr: `${step.role.tr} · ${step.period.replace("Present", "Devam ediyor")}`, en: `${step.role.en} · ${step.period}` } }));
