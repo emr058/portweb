@@ -25,7 +25,7 @@ export type Schedule = (task: () => Promise<void>) => void;
 const json = (status: number, body: Record<string, unknown>, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
-function originAllowed(req: Request): boolean {
+export function originAllowed(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return false;
   let host: string;

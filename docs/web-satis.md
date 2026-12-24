@@ -36,7 +36,7 @@ Captcha eklenmedi. Yoğun spam gelirse Cloudflare Turnstile en küçük eklemedi
 
 | Komut | Ne yapar |
 |---|---|
-| `npm test` | Şema, fiyat, WhatsApp ve başvuru ucu (sahte Supabase ve e-posta), 26 test |
+| `npm test` | Şema, fiyat, WhatsApp, başvuru ucu ve İkiz Kum sayımı (sahte Supabase ve e-posta), 30 test |
 | `PLAYWRIGHT_FROM=… node --import tsx tests/e2e/sales.mjs` | `npm run build` sonrası gerçek sunucu + sahte uçlar + Chromium/WebKit, masaüstü ve iPhone, 33 test |
 | `PGLITE_FROM=… node supabase/tests/rls.mjs` | Migration'ı gerçek PostgreSQL motorunda çalıştırır; RLS ve kısıtları doğrular, 19 test |
 | `node scripts/check-live-rls.mjs` | Gerçek Supabase projesinde anon erişimini dener |
@@ -67,5 +67,5 @@ Bu bölüm hukuki danışmanlık değildir; araştırma özetidir. Kesin karar i
 | Vergi ve fatura | Sayfalarda yok | Düzenli satıştan önce vergi mükellefiyeti (şahıs şirketi vb.) ve fatura düzeni; hizmet sağlayıcı bilgisi için `legal.ts` |
 | Müşteri adı, logo, fotoğraf | Mevcut proje sayfaları ve demolar müşteri markası ve ürün fotoğrafı içeriyor | Yazılı izin alın (WhatsApp mesajı yeterli); Telefoncu demosundaki harici mağaza görselleri kaldırılana kadar risk yüksek |
 | İşveren | Satış sayfalarında işveren adı kullanılmadı | Çalışma sözleşmelerinde ikinci iş veya rekabet yasağı maddesi var mı kontrol edin |
-| Çerez | Yalnız dil tercihi (yerel depolama); izleme yok | Analitik eklenirse çerez bilgilendirmesi gerekir |
+| Çerez | Çerez yok. Tarayıcıda dil tercihi ve İkiz Kum oyununun kaydı durur; oyun kimlik yollamadan günlük toplam sayar (`docs/ikizkum-sayim.md`) ve bunu Koleksiyon ekranında söyler | Analitik eklenirse çerez bilgilendirmesi gerekir. Oyunun isimsiz sayımı için Koleksiyon ekranındaki satır var, yeterli olup olmadığını avukata sorun |
 | Pazarlama iletisi | Bildirim e-postası yalnız size gider | Müşterilere toplu duyuru gönderilecekse önceden izin (İYS) gerekir |

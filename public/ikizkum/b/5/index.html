@@ -20,6 +20,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#34121f">
 <meta name="link-kalibi" content="https://www.emirr.com.tr/ikizkum/b/{n}">
+<meta name="sayim" content="/api/ikizkum">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
 <style>
@@ -40,7 +41,7 @@ main{position:relative;height:100%;width:100%;max-width:max(560px,min(56vh,800px
 header{display:flex;align-items:center;justify-content:space-between;text-align:center}
 h1,h2{font-size:24px;line-height:1.1;font-weight:700}
 h3{font-size:20px;line-height:1.2;font-weight:700}
-#no,#toplam{font-size:14px;color:var(--soluk)}
+#no,#toplam,#sayimnot{font-size:14px;color:var(--soluk)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
 .simge{width:48px;height:48px;border-radius:16px;display:grid;place-items:center}
@@ -72,7 +73,7 @@ dialog{--en:560px;border:0;padding:16px max(16px,calc((100% - var(--en))/2));wid
 .sira .acik{background:var(--yuz)}
 .sira .simdi{box-shadow:0 0 0 4px var(--kum)}
 .sira canvas{width:100%;image-rendering:pixelated}
-#toplam{margin-block:16px;text-align:center}
+#toplam,#sayimnot{margin-block:16px;text-align:center;text-wrap:balance}
 @media(min-width:900px){dialog{--en:1200px}dialog[open]{display:grid;align-content:safe center}#raf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}#sifirla{max-width:560px;justify-self:center}}
 @media(max-height:600px){main{gap:4px}#renk{height:48px}#yolla{margin-block:0}}
 @media(max-height:560px) and (min-aspect-ratio:4/3){main{max-width:960px;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/1fr 1fr;gap:8px 16px;padding-top:16px}
@@ -124,6 +125,7 @@ dialog{--en:560px;border:0;padding:16px max(16px,calc((100% - var(--en))/2));wid
   <div id="raf"></div>
   <p id="toplam"></p>
   <button id="sifirla" class="dugme">Baştan başla</button>
+  <p id="sayimnot" hidden>Kaç kişinin oynadığını isimsiz sayıyoruz. Kim olduğun kaydedilmez.</p>
 </dialog>
 <script type="module">
 // Oyunun kuralları. Ekran bilgisi yok; web ve telefon sürümü aynı dosyayı kullanır.
@@ -1012,6 +1014,39 @@ function cal(ne) {
   } catch { /* ses yoksa oyun sessiz sürer */ }
 }
 
+// ---- İsimsiz sayım ----
+// Her olay bu cihazdan bir kez gider, sunucuda yalnız günlük toplam artar. Kimlik yollanmaz.
+// Yalnız sitedeki sürümde açık (adresi tek-dosya.js yazar). Otomatik tarayıcılar sayılmaz.
+const SAYIM = !navigator.webdriver && document.querySelector('meta[name=sayim]').content, DAKIKA = 60000;
+let yolda = false;
+function sayimOku() {
+  let d; try { d = JSON.parse(localStorage.getItem('ikizkum1-sayim')); } catch { /* bozuk ya da kapalı */ }
+  const dizi = n => (Array.isArray(n) ? n : []); return { ilk: Number(d?.ilk) || 0, giden: dizi(d?.giden), kuyruk: dizi(d?.kuyruk) };
+}
+async function say(...olaylar) {
+  if (!SAYIM) return;
+  const d = sayimOku(), yaz = n => localStorage.setItem('ikizkum1-sayim', JSON.stringify(n));
+  if (olaylar.includes('oynadi')) d.ilk ||= Date.now();
+  for (const o of olaylar) if (o && !d.giden.includes(o) && !d.kuyruk.includes(o)) d.kuyruk.push(o);
+  // Yazılamıyorsa hiç yollanmaz: aynı kişi her açılışta yeniden sayılırdı.
+  try { yaz(d); } catch { return; }
+  if (yolda || !d.kuyruk.length) return;
+  yolda = true;
+  try {
+    const c = await fetch(SAYIM, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(d.kuyruk) });
+    if (!c.ok) return; // Gitmeyen olaylar kuyrukta kalır, oyun yeniden açılınca denenir.
+    const son = sayimOku(); son.giden.push(...d.kuyruk); son.kuyruk = son.kuyruk.filter(o => !d.kuyruk.includes(o)); yaz(son);
+    yolda = false; if (son.kuyruk.length) say();
+  } catch { /* bağlantı yok: yeniden açılınca denenir */ }
+}
+function hamleyiSay() {
+  const { ilk } = sayimOku(), gecen = ilk ? Date.now() - ilk : 0, baskaGun = new Date(ilk).toDateString() !== new Date().toDateString();
+  const gecti = kayit.bitti.length === BOLUMLER.length ? BOLUMLER.length : ilkAcik(); // baştan beri arada boşluk bırakmadan
+  // İlk altı saat tek oturum sayılır; gece yarısını geçen oyun "başka gün döndü" olmaz.
+  const sureyle = gecen < 360 * DAKIKA ? kayit.sure >= 4 * DAKIKA && 'dort-dakika' : baskaGun && 'dondu';
+  say('oynadi', davet && 'linkle', sureyle, ...Array.from({ length: gecti }, (_, i) => `gecti-${i + 1}`));
+}
+
 // ---- Ekran yazıları ve düğmeler ----
 function yaz(soz) {
   const o = BOLUMLER[b], kalan = o.hak - yol.length, takildi = !bitti && kalan <= 0;
@@ -1039,7 +1074,7 @@ $('renk').addEventListener('click', olay => {
   const simdi = Date.now(); kayit.sure += Math.min(60000, simdi - sonHamle); sonHamle = simdi;
   cal(n.dataset.r); navigator.vibrate?.(12);
   if (bitti) { cal('son'); if (!kayit.bitti.includes(b)) kayit.bitti.push(b); }
-  yaz(); cizdir();
+  yaz(); cizdir(); hamleyiSay();
 });
 $('geri').onclick = () => { geriAl(); yaz(); cizdir(); };
 $('bas').onclick = () => { while (gecmis.length) geriAl(); yaz(); cizdir(); };
@@ -1065,8 +1100,8 @@ $('yolla').onclick = async () => {
   const url = kalip.replace('{n}', b + 1);
   const text = bitti ? `İkiz Kum'un ${b + 1}. bölümünü ${BOLUMLER[b].hak} hamlede bitirdim. Sıra sende.` : `İkiz Kum'un ${b + 1}. bölümünde takıldım. Sen bitirebilir misin?`;
   // Paylaşım kapalıysa hiç denenmez: reddedilen deneme iPhone'da kopyalama iznini de harcayabilir.
-  if (navigator.canShare?.({ text, url })) try { await navigator.share({ text, url }); return; } catch (h) { if (h.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); $('soz').textContent = 'Link kopyalandı. Arkadaşına yapıştır.'; }
+  if (navigator.canShare?.({ text, url })) try { await navigator.share({ text, url }); say('yolladi'); return; } catch (h) { if (h.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); $('soz').textContent = 'Link kopyalandı. Arkadaşına yapıştır.'; say('yolladi'); }
   catch { $('soz').textContent = url; }
 };
 function davetOku() {
@@ -1116,6 +1151,7 @@ function basla(d) {
   if (!davetOku()) kur(kayit.b, kayit.yol);
   new ResizeObserver(() => { olcu(); cizdir(); }).observe(tuval);
   addEventListener('hashchange', davetOku);
+  $('sayimnot').hidden = !document.querySelector('meta[name=sayim]').content; say('acti');
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(basla); else basla(window.claude?.hot?.data);
 </script>
