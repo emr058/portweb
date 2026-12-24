@@ -39,6 +39,7 @@ Supabase > Table Editor > `ikizkum_ozet`. Her satırda toplam, bugün ve son 7 g
 ## Bilinen sınırlar
 
 - Sayılan şey tarayıcıdır. Aynı kişi iki cihazda oynarsa iki sayılır. Tarayıcı kaydını silen yeniden sayılır.
+- iPhone'da ana ekrandan açılan oyunun kaydı Safari'ninkinden ayrıdır. Oyundaki "Telefona ekle" düğmesiyle eklenirse ilerleme ve giden olaylar da taşınır, kişi ikinci kez sayılmaz. Doğrudan Safari'nin menüsünden eklenirse yeni tarayıcı sayılır.
 - Tarayıcı kayıt tutmaya izin vermiyorsa o kişi hiç sayılmaz.
 - Kendini belli eden otomatik tarayıcılar sayılmaz. Arama motoru botları `acti` sayısına karışabilir, bu yüzden asıl bakılacak satır "Oynayan"dır.
 - Biri uca elle istek atıp sayıları şişirebilir.

@@ -1,0 +1,38 @@
+{
+  "id": "/ikizkum",
+  "name": "İkiz Kum",
+  "short_name": "İkiz Kum",
+  "description": "Bir renge bas, iki kapta birden aksın. Hamlen bitmeden ikisini de boşalt. 30 bölümlük kum bulmacası.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/ikizkum",
+  "scope": "/ikizkum",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#34121f",
+  "theme_color": "#34121f",
+  "categories": [
+    "games",
+    "puzzle"
+  ],
+  "icons": [
+    {
+      "src": "/ikizkum/simge.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ikizkum/simge-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ikizkum/simge-maske.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

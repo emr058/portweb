@@ -17,31 +17,37 @@
 <meta property="og:image:alt" content="İki cam kapta renkli kumdan iki resim">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Bir renge bas, iki kapta birden aksın. 8 hamlede ikisini de boşaltabilir misin?">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="İkiz Kum">
 <meta name="theme-color" content="#34121f">
 <meta name="link-kalibi" content="https://www.emirr.com.tr/ikizkum/b/{n}">
 <meta name="sayim" content="/api/ikizkum">
+<meta name="cevrimdisi" content="/ikizkum/cevrimdisi.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" crossorigin>
 <style>
 /* Boşluklar yalnız 4, 8, 16, 24, 32. Yazı: h1 24, h2 24, h3 20, gövde 16, küçük 14. */
-:root{color-scheme:dark;--ink:#fdeedd;--soluk:#dcbcb2;--kum:#f3d3a2;--koyu:#2a0e18;
+:root{color-scheme:dark;--ust:env(safe-area-inset-top,0px);--alt:env(safe-area-inset-bottom,0px);--sol:env(safe-area-inset-left,0px);--sag:env(safe-area-inset-right,0px);--ink:#fdeedd;--soluk:#dcbcb2;--kum:#f3d3a2;--koyu:#2a0e18;
   --bg:#34121f;--k0:#4a1c2c;--k1:#411827;--k2:#4b1d2d;--k3:#401725;--yuz:#642b3d;--cizgi:#b0757c}
 :root[data-dunya="1"]{--bg:#04333d;--k0:#0a4a55;--k1:#073f4a;--k2:#0a4b57;--k3:#063a44;--koyu:#03222a;--yuz:#11606d;--cizgi:#5f9ea6;--soluk:#b5d5d3}
 :root[data-dunya="2"]{--bg:#17301f;--k0:#24462e;--k1:#1c3a26;--k2:#23462e;--k3:#1a3623;--koyu:#0d1f14;--yuz:#335c3f;--cizgi:#7fa587;--soluk:#c5d6bb}
+/* Ana ekrandan açılınca iPhone üst çubuğun hemen altını bulandırıyor; başlık o şeridin altında dursun. */
+@media(orientation:portrait){:root[data-simge]{--ust:calc(env(safe-area-inset-top,0px) + 24px)}}
 *{box-sizing:border-box;min-width:0;margin:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.4 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 #fon{position:fixed;inset:0;width:100%;height:100%}
 #fon rect,#fon circle{fill:var(--k0)}.k1{fill:var(--k1)}.k2{fill:var(--k2)}.k3{fill:var(--k3)}
 #fon g{display:none}
 [data-dunya="0"] .d0,[data-dunya="1"] .d1,[data-dunya="2"] .d2{display:block!important}
-main{position:relative;height:100%;width:100%;max-width:max(560px,min(56vh,800px));margin-inline:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+main{position:relative;height:100%;width:100%;max-width:max(560px,min(56vh,800px));margin-inline:auto;padding:calc(8px + var(--ust)) calc(16px + var(--sag)) calc(16px + var(--alt)) calc(16px + var(--sol));display:flex;flex-direction:column;gap:8px}
 header{display:flex;align-items:center;justify-content:space-between;text-align:center}
 h1,h2{font-size:24px;line-height:1.1;font-weight:700}
 h3{font-size:20px;line-height:1.2;font-weight:700}
-#no,#toplam,#sayimnot{font-size:14px;color:var(--soluk)}
+#no,#toplam,#sayimnot,#telefonsoz{font-size:14px;color:var(--soluk)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
 .simge{width:48px;height:48px;border-radius:16px;display:grid;place-items:center}
@@ -63,7 +69,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
 @keyframes titre{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #yolla{margin-block:8px}
 #alt{display:flex;gap:8px}
-dialog{--en:560px;border:0;padding:16px max(16px,calc((100% - var(--en))/2));width:100%;max-width:100%;height:100%;max-height:100%;margin:0;background:var(--bg);color:inherit;overflow-y:auto}
+dialog{--en:560px;border:0;padding:calc(16px + var(--ust)) max(16px + var(--sag),calc((100% - var(--en))/2)) calc(16px + var(--alt)) max(16px + var(--sol),calc((100% - var(--en))/2));width:100%;max-width:100%;height:100%;max-height:100%;margin:0;background:var(--bg);color:inherit;overflow-y:auto}
 .ust{display:flex;align-items:center;justify-content:space-between}
 .dunya{display:flex;justify-content:space-between;align-items:baseline;margin-block:16px 8px}
 .dunya span{font-size:14px;color:var(--soluk)}
@@ -73,10 +79,11 @@ dialog{--en:560px;border:0;padding:16px max(16px,calc((100% - var(--en))/2));wid
 .sira .acik{background:var(--yuz)}
 .sira .simdi{box-shadow:0 0 0 4px var(--kum)}
 .sira canvas{width:100%;image-rendering:pixelated}
-#toplam,#sayimnot{margin-block:16px;text-align:center;text-wrap:balance}
-@media(min-width:900px){dialog{--en:1200px}dialog[open]{display:grid;align-content:safe center}#raf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}#sifirla{max-width:560px;justify-self:center}}
+#toplam,#sayimnot,#telefonsoz{margin-block:16px;text-align:center;text-wrap:balance}
+#telefonsoz{margin-block:8px}#telefonsoz:not(:empty){margin-bottom:16px}
+@media(min-width:900px){dialog{--en:1200px}dialog[open]{display:grid;align-content:safe center}#raf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}#sifirla,#telefon{max-width:560px;justify-self:center}}
 @media(max-height:600px){main{gap:4px}#renk{height:48px}#yolla{margin-block:0}}
-@media(max-height:560px) and (min-aspect-ratio:4/3){main{max-width:960px;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/1fr 1fr;gap:8px 16px;padding-top:16px}
+@media(max-height:560px) and (min-aspect-ratio:4/3){main{max-width:960px;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/1fr 1fr;gap:8px 16px;padding-top:calc(16px + var(--ust))}
   #cam{grid-area:1/1/6/2;height:100%}main>:not(#cam){grid-column:2}#renk,#yolla{grid-row:4}#alt{grid-row:5}#soz{height:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -124,6 +131,8 @@ dialog{--en:560px;border:0;padding:16px max(16px,calc((100% - var(--en))/2));wid
   <div class="ust"><h2 id="kbas">Koleksiyon</h2><button id="kapat" class="simge" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="raf"></div>
   <p id="toplam"></p>
+  <button id="telefon" class="dugme" hidden>Telefona ekle</button>
+  <p id="telefonsoz" role="status"></p>
   <button id="sifirla" class="dugme">Baştan başla</button>
   <p id="sayimnot" hidden>Kaç kişinin oynadığını isimsiz sayıyoruz. Kim olduğun kaydedilmez.</p>
 </dialog>
@@ -1146,8 +1155,36 @@ $('sifirla').onclick = () => {
   kayit = { ...kayit, bitti: [], sure: 0, ipucu: 0 }; $('koleksiyon').close(); davet = false; kur(0);
 };
 
+// ---- Telefona ekle ----
+// Yalnız sitedeki sürümde açık (adresi tek-dosya.js yazar): oyun ana ekranda durur, internetsiz de açılır.
+const CEVRIMDISI = document.querySelector('meta[name=cevrimdisi]').content, IPHONE = 'standalone' in navigator;
+const simgeden = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+let kurPenceresi; // Android'in kendi ekleme penceresi
+// iPhone, ana ekrandaki oyuna Safari'deki kaydı vermez. İlerleme eklenen adresin # kısmıyla taşınır (sunucuya gitmez), aynı kişi iki kez sayılmaz.
+// Sayfada uygulama tanımı (manifest) varsa iPhone adresi sayfa açılırkenki hâliyle alıyor, ilerleme kayboluyor; o yüzden tanım iPhone'a hiç bağlanmaz.
+function tasinanKayit() {
+  const k = new URLSearchParams(location.hash.slice(1)).get('k');
+  try { if (!k || !simgeden() || localStorage.getItem('ikizkum1')) return; const d = JSON.parse(k); if (d.sayim) localStorage.setItem('ikizkum1-sayim', JSON.stringify(d.sayim)); return d.kayit; } catch { /* bozuk ya da kapalı */ }
+}
+function telefonaHazirla() {
+  $('telefon').hidden = !CEVRIMDISI || simgeden() || !matchMedia('(pointer:coarse)').matches;
+  if (navigator.standalone) document.documentElement.dataset.simge = '';
+  if (!CEVRIMDISI) return;
+  if (!IPHONE) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: anaYol() + '/uygulama.webmanifest' }));
+  navigator.serviceWorker?.register(CEVRIMDISI, { scope: anaYol() }).catch(() => { /* internetsiz açılmaz, oyun aynen sürer */ });
+  addEventListener('beforeinstallprompt', o => { o.preventDefault(); kurPenceresi = o; });
+  addEventListener('appinstalled', () => { $('telefon').hidden = true; $('telefonsoz').textContent = 'Eklendi. Ana ekranından açabilirsin.'; });
+  $('koleksiyon').addEventListener('close', () => { $('telefonsoz').textContent = ''; if (location.hash.startsWith('#k=')) history.replaceState(null, '', anaYol()); });
+}
+$('telefon').onclick = async () => {
+  if (kurPenceresi) { const p = kurPenceresi; kurPenceresi = null; await p.prompt(); return; }
+  if (IPHONE) { const { ilk, giden, kuyruk } = sayimOku(); history.replaceState(null, '', anaYol() + '#' + new URLSearchParams({ k: JSON.stringify({ kayit, sayim: { ilk, giden: [...giden, ...kuyruk] } }) })); }
+  $('telefonsoz').textContent = IPHONE ? "Safari'de Paylaş'a bas, listeden Ana Ekrana Ekle'yi seç. Görmüyorsan Daha Fazla'ya bas." : "Tarayıcının menüsünden Ana ekrana ekle'yi seç.";
+  $('telefonsoz').scrollIntoView({ block: 'center' });
+};
+
 function basla(d) {
-  yukle(d); sesGoster();
+  yukle(d ?? tasinanKayit()); sesGoster(); telefonaHazirla();
   if (!davetOku()) kur(kayit.b, kayit.yol);
   new ResizeObserver(() => { olcu(); cizdir(); }).observe(tuval);
   addEventListener('hashchange', davetOku);

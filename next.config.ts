@@ -63,6 +63,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Oyunu internetsiz açan dosya: hep yenisi alınsın ve /ikizkum adresinde de çalışabilsin. Yukarıdaki js kuralından sonra gelmeli.
+        source: "/ikizkum/cevrimdisi.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/ikizkum" },
+        ],
+      },
     ];
   },
 };
