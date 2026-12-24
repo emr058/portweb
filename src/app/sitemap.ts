@@ -35,7 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    ...["/web-sitesi", "/fiyatlar", "/temalar", "/sistemler", "/sanayi-cozumleri", "/basvuru", "/ezber"].map((path) => ({
+    ...["/web-sitesi", "/fiyatlar", "/temalar", "/sistemler", "/sanayi-cozumleri", "/basvuru", "/ezber", "/ikizkum"].map((path) => ({
       url: `${siteConfig.url}${path}`,
       lastModified: new Date(),
       changeFrequency: "monthly" as const,

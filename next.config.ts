@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 160, 256],
     minimumCacheTTL: 31536000,
   },
+  async rewrites() {
+    return [
+      // İkiz Kum kendi başına bir sayfadır (public/ikizkum); sitenin menüsü ve altlığı olmadan açılır.
+      { source: "/ikizkum", destination: "/ikizkum/index.html" },
+      { source: "/ikizkum/b/:bolum(\\d{1,2})", destination: "/ikizkum/b/:bolum/index.html" },
+    ];
+  },
   async headers() {
     return [
       {
