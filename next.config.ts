@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       // İkiz Kum kendi başına bir sayfadır (public/ikizkum); sitenin menüsü ve altlığı olmadan açılır.
+      { source: "/kumatolyesi", destination: "/kumatolyesi/index.html" }, // Kum Atölyesi: aynı şekilde kendi başına sayfa
       { source: "/ikizkum", destination: "/ikizkum/index.html" },
       { source: "/ikizkum/b/:bolum(\\d{1,2})", destination: "/ikizkum/b/:bolum/index.html" },
     ];
