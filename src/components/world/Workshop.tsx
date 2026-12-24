@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Download, X, ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { siteConfig } from "@/data/site";
-import { activeProjects, currentRoles, worldContactLinks, worldRegions, worldScene, type WorldRegion } from "@/data/world";
+import { currentRoles, games, worldContactLinks, worldRegions, worldScene, type WorldRegion } from "@/data/world";
+import { GameCard } from "./GameCard";
 import "./workshop.css";
 
 function subscribe(callback: () => void) {
@@ -36,11 +37,6 @@ function Gear({ className }: { className: string }) {
     {Array.from({ length: 8 }, (_, i) => <rect key={i} x="17" y="1" width="6" height="9" rx="1.5" transform={`rotate(${i * 45} 20 20)`} />)}
     <circle cx="20" cy="20" r="13" /><circle cx="20" cy="20" r="5" fill="#0b1525" />
   </svg>;
-}
-
-// Oyunlar, sitenin menüsü olmadan açılan ayrı sayfalar (public/ikizkum, public/kumatolyesi). Link onları site sayfası sanıp ön yüklemeye çalışır; düz bağlantı doğrudan açar.
-function ItemLink({ href, standalone, className, children }: { href: string; standalone?: boolean; className?: string; children: ReactNode }) {
-  return standalone ? <a href={href} className={className}>{children}</a> : <Link href={href} className={className}>{children}</Link>;
 }
 
 export function Workshop() {
@@ -98,18 +94,24 @@ export function Workshop() {
     <span>{link.label[language]}</span><small>{link.detail}</small>{link.download ? <Download size={16} /> : <ArrowUpRight size={16} />}
   </a>)}</div>;
 
-  const nowLinks = activeProjects.map(item => item.href ? <ItemLink key={item.title.en} href={item.href} standalone={item.standalone}><span>{item.title[language]}</span><ArrowUpRight size={14} /></ItemLink> : <button key={item.title.en} onClick={() => open("aktif")}><span>{item.title[language]}</span><ArrowUpRight size={14} /></button>);
+  const newGames = (place: string) => <section className="world-games" aria-label={tr ? "Yeni oyunlar" : "New games"}>
+    <h2 className="world-games-title">{tr ? "Yeni oyunlar" : "New games"}</h2>
+    <div className="world-games-list">{games.map(game => <GameCard key={game.id} game={game} language={language} place={place} />)}</div>
+  </section>;
 
   function content(region: WorldRegion, prefix = "world") {
     return <>
       <p className="world-eyebrow" style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")} / {region.name[language]}</p>
       <h2 id={`${prefix}-title-${region.id}`}>{region.panel.title[language]}</h2>
-      <div className="world-items">{region.panel.items.map(item => <article key={item.title.en} className={item.level ? `world-level-${item.level}` : undefined}>
+      {region.panel.items.length > 0 && <div className="world-items">{region.panel.items.map(item => <article key={item.title.en} className={item.level ? `world-level-${item.level}` : undefined}>
         <h3>{item.active && <i className="world-live" aria-label={tr ? "Devam ediyor" : "Current"} />}{item.title[language]}</h3><p>{item.description[language]}</p>
         {item.tags && <ul className="world-tags">{item.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
-        {item.href && <ItemLink className="world-item-link" href={item.href} standalone={item.standalone}>{item.linkLabel?.[language] ?? (tr ? "Demoyu ve ekranları gör" : "See the demo and screens")}<ArrowUpRight size={14} /></ItemLink>}
-      </article>)}</div>
+      </article>)}</div>}
       {region.panel.link && <Link className="world-action" href={region.panel.link.href}>{region.panel.link.label[language]}<ArrowUpRight size={16} /></Link>}
+      {region.id === "aktif" && <div className="world-items">{games.map(game => <article key={game.id}>
+        <GameCard game={game} language={language} place={prefix} /><p>{game.description[language]}</p>
+        <ul className="world-tags">{game.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
+      </article>)}</div>}
       {region.id === "iletisim" && contact}
     </>;
   }
@@ -138,15 +140,16 @@ export function Workshop() {
         <p className="world-title">{tr ? <>Yazılım mühendisi<br />Full stack ve otomasyon</> : <>Software engineer<br />Full stack and automation</>}</p>
         </div><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" priority /></div>
         <div className="world-roles">{currentRoles.map((role, index) => <p key={role.company} className={`world-role-${index + 1}`}><strong><i className="world-live" aria-label={tr ? "Devam ediyor" : "Current"} />{role.company}</strong><span>{role.role[language]}</span></p>)}</div>
-        <div className="world-now"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{nowLinks}</div>
+        {newGames("panel")}
         <p className="world-intro">{tr ? "Aile atölyemizde CNC tornanın teknik tarafındayım, Adaant Bilişim Teknolojileri'nde full stack developer olarak çalışıyorum. Küçük işletmelere satış siteleri ve iş takip araçları yapıyorum." : "I handle the technical side of our family CNC turning shop and work as a full stack developer at Adaant Bilişim Teknolojileri. I also build sales websites and job-tracking tools for small businesses."}</p>
         <div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}<ArrowUpRight size={16} /></a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}<Download size={16} /></a></div>
         <nav className="world-index" aria-label={tr ? "Atölye bölgeleri" : "Workshop regions"}>{worldRegions.map(region => <button key={region.id} onClick={() => open(region.id)}><span style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")}</span><span><strong>{region.name[language]}</strong><small>{region.description[language]}</small></span><ArrowUpRight size={15} /></button>)}</nav>
       </>}
     </section>
 
+    <div className="world-games-mobile">{newGames("mobile")}</div>
     <section className="world-mobile-index" aria-label={tr ? "Atölye bölgeleri" : "Workshop regions"}>
-      <div className="world-mobile-intro"><div className="world-hero"><h1>{siteConfig.name}</h1><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" /></div><p>{tr ? "Yazılım mühendisi · full stack ve otomasyon" : "Software engineer · full stack and automation"}</p><p>{currentRoles.map(role => role.company).join(" · ")}</p><div className="world-now world-now-mobile"><p className="world-now-head"><i className="world-live" />{tr ? "Şu an üretimde" : "In production now"}</p>{nowLinks}</div><div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}</a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}</a></div></div>
+      <div className="world-mobile-intro"><div className="world-hero"><h1>{siteConfig.name}</h1><Image src="/emir.jpg" width={480} height={480} alt="Emir Aydın" className="world-photo" /></div><p>{tr ? "Yazılım mühendisi · full stack ve otomasyon" : "Software engineer · full stack and automation"}</p><p>{currentRoles.map(role => role.company).join(" · ")}</p><div className="world-primary-actions"><a href={siteConfig.links.email}>{tr ? "E-posta yaz" : "Send an email"}</a><a href={siteConfig.cvPaths[language]} download>{tr ? "CV indir" : "Download CV"}</a></div></div>
       {worldRegions.map(region => <button key={region.id} onClick={() => open(region.id)}><span style={{ color: region.color }}>{String(region.hotkey).padStart(2, "0")}</span><span><strong>{region.name[language]}</strong><small>{region.description[language]}</small></span><ArrowUpRight size={18} /></button>)}
     </section>
     <dialog ref={dialog} className="world-sheet" aria-labelledby={selected ? `sheet-title-${selected.id}` : undefined} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) close(); } }}>

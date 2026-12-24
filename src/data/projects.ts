@@ -1,4 +1,3 @@
-import { activeProjects } from "./world";
 import { currentlyBuildingProjects } from "./site";
 
 type Text = { tr: string; en: string };
@@ -14,20 +13,17 @@ export interface ProjectCaseStudy {
   features?: { tr: string[]; en: string[] };
 }
 
-const demos = [
-  { slug: "telefon-magazasi", screens: { desktop: "/projects/telefon-v2-desktop.jpg", mobile: "/projects/telefon-v2-mobile.jpg" },
+const templates: ProjectCaseStudy[] = [
+  { slug: "telefon-magazasi", title: "Phone repair and sales website", name: { tr: "Telefon servis ve satış sitesi", en: "Phone repair and sales website" }, description: { tr: "Bir telefon dükkânı için satış ve teknik servis sitesi. Dükkân sahibi ürünü telefonundan ekliyor, siparişler havale ve WhatsApp ile geliyor. Altyapıyı başka dükkânlara da kurulabilecek şekilde hazırladım.", en: "A sales and repair website for a phone shop. The owner adds products from their phone, and orders come in by bank transfer or WhatsApp. I built it so it can be set up for other shops too." }, technologies: ["Next.js", "Supabase", "Vercel"],
+    group: "templates", screens: { desktop: "/projects/telefon-v2-desktop.jpg", mobile: "/projects/telefon-v2-mobile.jpg" },
     features: { tr: ["Kaydırınca açılan ürün tanıtım animasyonu", "Telefondan bir dakikada ürün ekleme, fiyat ve özellik önerileri", "Havale ve WhatsApp ile sipariş, sipariş takibi", "Teknik servis fiyatları ve randevu", "Yönetim paneli: stok, sipariş, mağaza ayarları"], en: ["Scroll-driven product animation", "Add a product from a phone in a minute, with price and feature hints", "Orders by bank transfer or WhatsApp, with order tracking", "Repair prices and appointments", "Admin panel: stock, orders, store settings"] } },
-  { slug: "kesici-takim-magazasi", screens: { desktop: "/projects/kesici-takim-v2-desktop.jpg", mobile: "/projects/kesici-takim-v2-mobile.jpg" },
+  { slug: "kesici-takim-magazasi", title: "Cutting tools store", name: { tr: "Kesici takım mağazası", en: "Cutting tools store" }, description: { tr: "Kesici takım ve teknik hırdavat satan bir tedarikçi için mağaza. Uç koduyla arama, kategori ve marka listeleri, mobilden ürün ekleme. Telefon mağazasıyla aynı altyapıyı kullanıyor.", en: "A store for a supplier of cutting tools and workshop supplies: search by insert code, category and brand lists, product entry from a phone. It runs on the same base as the phone store." }, technologies: ["Next.js", "Supabase", "Vercel"],
+    group: "templates", screens: { desktop: "/projects/kesici-takim-v2-desktop.jpg", mobile: "/projects/kesici-takim-v2-mobile.jpg" },
     features: { tr: ["Uç kodu, ölçü veya markayla arama", "10 ana kategori, marka şeridi ve kampanyalı ürünler", "Ürün sayfasında ölçü ve kaplama listesi", "Telefona göre sıkı iki sütunlu katalog", "Aynı yönetim paneli ve mobilden ürün ekleme"], en: ["Search by insert code, size or brand", "10 main categories, brand strip and campaign products", "Dimensions and coating list on each product page", "Compact two-column catalog on phones", "Same admin panel and phone product entry"] } },
 ];
 
-const templates = activeProjects.slice(0, 2);
 export const projectsData: ProjectCaseStudy[] = [
-  ...templates.map((item, index) => ({
-    ...demos[index],
-    title: item.title.en, name: item.title, description: item.description,
-    group: "templates" as const, technologies: item.tags,
-  })),
+  ...templates,
   ...currentlyBuildingProjects.map((project, index) => ({
     slug: ["carryhub", "elem-ai", "b12-reminder", "mykar"][index],
     title: project.name, name: { tr: project.name, en: project.name },
