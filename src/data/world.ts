@@ -3,7 +3,7 @@ import { careerTimeline } from "./career";
 
 type Text = { tr: string; en: string };
 export interface WorldItem { title: Text; description: Text; tags?: readonly string[]; level?: 1 | 2 | 3; active?: boolean }
-export interface WorldGame { id: "ikizkum" | "kumatolyesi"; href: string; name: string; nameWidth: number; line: Text; description: Text; tags: readonly string[] }
+export interface WorldGame { id: "ikizkum" | "kumatolyesi" | "mekik" | "geceyarisi"; href: string; name: string; nameWidth: number; line: Text; description: Text; action?: Text; tags: readonly string[] }
 export interface WorldRegion {
   id: string;
   hotkey: number;
@@ -31,6 +31,8 @@ export const worldContactLinks = [
 
 // Yeni oyun eklerken: public/<id>/simge.png (192x192), public/world/<id>-ad.png (136 px boyunda ad yazısı, nameWidth onun eni) ve GameCard içindeki zemin.
 export const games: WorldGame[] = [
+  { id: "mekik", href: "/mekik", name: "Mekik", nameWidth: 373, line: { tr: "Renk renk kilim doku", en: "Weave a bright rug" }, description: { tr: "Dokuma tezgâhında geçen 60 bölümlük kilim bulmacası. Mekikleri doğru sırayla sal, askı dolmadan Anadolu motifli kilimini doku. İstersen ad yazılı kilim hazırlayıp linkle gönderebilirsin. Üyelik istemiyor.", en: "A 60-level kilim weaving puzzle on a loom. Send the shuttles in the right order and finish Anatolian motifs before the pegs fill up. You can also weave a named kilim and share its link. No sign-up." }, tags: ["JavaScript", "Canvas"] },
+  { id: "geceyarisi", href: "/geceyarisi", name: "Gece Yarısı", nameWidth: 684, line: { tr: "Gökyüzüne mesaj yaz", en: "Write it in the sky" }, action: { tr: "Mesaj yaz", en: "Write one" }, description: { tr: "Yılbaşı ya da özel gün mesajını havai fişeklerle gökyüzüne yazdıran, linkle gönderilen sayfa. Fişekleri zamanında ateşleyip gece yarısında aynı anda patlatabilir, hazırladığın geceyi tek bağlantıyla paylaşabilirsin. Üyelik istemiyor.", en: "A shareable page where fireworks spell your New Year or celebration message across the night sky. Time the launches so they burst together at midnight, then send the show with a single link. No sign-up." }, tags: ["JavaScript", "Canvas"] },
   { id: "ikizkum", href: "/ikizkum", name: "İkiz Kum", nameWidth: 416, line: { tr: "30 bölümlük bulmaca", en: "Puzzle with 30 levels" }, description: { tr: "Telefonda ve bilgisayarda tarayıcıdan oynanan 30 bölümlük kum bulmacası. Bir renge basınca kum iki kapta birden akıyor, hamleler bitmeden ikisini de boşaltmak gerekiyor. Üyelik istemiyor.", en: "A 30-level sand puzzle that runs in the browser on phones and computers. Tap a color and the sand flows in both jars at once; empty both before you run out of moves. No sign-up. The game is in Turkish." }, tags: ["JavaScript", "Canvas"] },
   { id: "kumatolyesi", href: "/kumatolyesi", name: "Kum Atölyesi", nameWidth: 651, line: { tr: "Kum dökerek tablo yap", en: "Paint with sand" }, description: { tr: "Eski kumlu boyama setlerinin tarayıcıda oynanan hali. Kum dökülüyor, fazlası silkeleniyor, altından tablo çıkıyor. Hazır tablolar var, kendi fotoğrafından da yapılabiliyor. Üyelik istemiyor.", en: "The old sand-and-glue painting kits, made for the browser. Pour the sand, shake off the extra and the picture appears. Use the ready-made pictures or your own photo. No sign-up. The game is in Turkish." }, tags: ["JavaScript", "Canvas"] },
 ];

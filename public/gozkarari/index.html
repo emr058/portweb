@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#134a3a">
+<title>Göz Kararı: Günlük Ölçme ve Tahmin Oyunu</title>
+<style>
+/* Göz Kararı: terzi masası. Çuha zemin, tebeşir çizgi, toplu iğne, mezura. */
+:root {
+  --zemin: #134a3a; --koyu: #0b2f25; --tebesir: #f4f1e3; --soluk: #b9d0c3; --pembe: #ffb6b0; --mezura: #ffd02e; --murekkep: #1c1b14; --igne: #e23b3b; --golge: rgb(4 24 18 / .5);
+  --baslik: Rockwell, "Rockwell Nova", "Roboto Slab", "Bookman Old Style", Georgia, serif;
+  --govde: "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
+  --h1: 44px; --h2: 24px; --p: 17px; --k: 15px;
+  --ust: env(safe-area-inset-top, 0px); --alt: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow-x: clip; overscroll-behavior: none; background: var(--zemin); color: var(--tebesir); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { font: 400 var(--p)/1.4 var(--govde); }
+[hidden] { display: none !important; }
+#bez { position: fixed; inset: 0; width: 100%; height: 100%; }
+main { position: relative; height: 100dvh; display: grid; grid-template: "ust" auto "metin" auto "sahne" minmax(0, 1fr) "alt" auto / minmax(0, 1fr); gap: 8px; padding: calc(8px + var(--ust)) 16px calc(16px + var(--alt)); }
+header { grid-area: ust; display: flex; align-items: center; gap: 4px; min-height: 48px; }
+#sira { flex: 1; display: flex; justify-content: center; gap: 8px; padding: 0; list-style: none; }
+#sira li { width: 32px; height: 12px; border: 2px solid var(--soluk); border-radius: 2px; }
+#sira li.dolu { background: var(--mezura); border-color: var(--mezura); }
+#sira li.simdi { border-color: var(--tebesir); background: var(--koyu); }
+.metin { grid-area: metin; min-height: 88px; text-align: center; display: grid; align-content: center; justify-items: center; gap: 4px; }
+h1, h2 { font-family: var(--baslik); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
+h1 { font-size: var(--h1); } h2 { font-size: var(--h2); }
+[data-ekran=tur] h1 { font-size: var(--h2); }
+#alt-yazi { max-width: 34ch; color: var(--soluk); text-wrap: pretty; }
+[data-ekran=tur] #alt-yazi { color: var(--mezura); min-height: 24px; }
+#yarin { color: var(--soluk); font-size: var(--k); max-width: 44ch; }
+#yarin:empty { display: none; }
+#sahne { grid-area: sahne; min-height: 0; touch-action: none; border-radius: 8px; }
+[data-ekran=tur] #sahne { cursor: grab; }
+#sahne:focus-visible { outline: 2px solid var(--soluk); outline-offset: 4px; }
+.alt { grid-area: alt; display: grid; gap: 8px; width: 100%; max-width: 420px; justify-self: center; }
+#bilgi { min-height: 24px; text-align: center; font-size: var(--k); color: var(--soluk); }
+[data-ekran=ana] #bilgi:empty, [data-ekran=son] #bilgi:empty { display: none; }
+button { font: 600 var(--p)/1.2 var(--govde); color: inherit; background: none; border: 0; padding: 0; min-height: 48px; min-width: 48px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s ease-out; }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--tebesir); outline-offset: 3px; }
+/* Birincil düğme kesilmiş bir mezura parçası */
+.mezura { min-height: 60px; padding: 8px 16px 16px; color: var(--murekkep); border-radius: 3px; background: repeating-linear-gradient(90deg, var(--murekkep) 0 1.5px, transparent 1.5px 40px) 6px 100% / 100% 14px no-repeat, repeating-linear-gradient(90deg, var(--murekkep) 0 1px, transparent 1px 8px) 6px 100% / 100% 8px no-repeat, var(--mezura); box-shadow: 0 3px 0 var(--koyu); }
+.dikis { padding: 8px 16px; border: 2px solid var(--soluk); border-radius: 3px; }
+@media (hover: hover) and (pointer: fine) { .dikis:hover { background: var(--koyu); } .mezura:hover { filter: brightness(1.05); } }
+.simge { display: grid; place-items: center; width: 48px; height: 48px; font-size: var(--k); }
+.simge svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#ses .kapali, #ses[aria-pressed=true] .acik { display: none; } #ses[aria-pressed=true] .kapali { display: inline; }
+[data-ekran=ana] #geri, [data-ekran=ana] #sira, [data-ekran=son] #sira { visibility: hidden; } [data-ekran=tur] #dil, [data-ekran=son] #dil { display: none; }
+/* Kısa ekranda sonuç düğmelerine kaydırarak ulaşılır. */
+[data-ekran=son] main { height: auto; min-height: 100dvh; }
+#liste { grid-area: sahne; align-self: center; justify-self: center; width: 100%; max-width: 480px; padding: 0; list-style: none; display: grid; gap: 8px; }
+#liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; padding: 4px 16px; border-inline-start: 4px solid transparent; border-bottom: 1px solid var(--soluk); }
+#liste li.iyi { border-inline-start-color: var(--mezura); background: var(--koyu); }
+#liste li.iyi b { color: var(--mezura); }
+#liste li.kotu { border-inline-start-color: var(--igne); background: var(--koyu); }
+#liste li.kotu b { color: var(--pembe); }
+#liste b { font-family: var(--baslik); font-variant-numeric: tabular-nums; }
+dialog { width: min(480px, 100% - 32px); inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin: auto; padding: 24px; border: 2px solid var(--soluk); border-radius: 6px; background: var(--koyu); color: var(--tebesir); overflow-y: auto; overscroll-behavior: contain; }
+dialog[open] { display: grid; gap: 16px; }
+/* Uzun listede Kapat hep görünür. */ #gozum { scroll-padding-bottom: 112px; } .pencere-alt { position: sticky; bottom: -24px; z-index: 1; display: grid; margin: 0 -24px -24px; padding: 16px 24px; border-top: 1px solid var(--soluk); background: var(--koyu); }
+dialog:focus-visible { outline: none; } dialog::backdrop { background: var(--golge); }
+dialog p { color: var(--soluk); } dialog p:empty { display: none; }
+#gozum-liste { padding: 0; list-style: none; display: grid; gap: 8px; }
+#gozum-liste button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; text-align: start; padding: 8px 16px; border: 2px solid var(--soluk); border-radius: 3px; }
+#gozum-liste b { font-family: var(--baslik); font-variant-numeric: tabular-nums; color: var(--mezura); }
+@media (max-width: 359px) { :root { --h1: 36px; --h2: 21px; } }
+/* Yan yana düzen: geniş ekran ve yatık telefon */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  main { grid-template: "ust ust" auto "metin sahne" minmax(0, 1fr) "alt sahne" auto "bos sahne" minmax(0, .8fr) / minmax(240px, 5fr) 8fr; column-gap: 32px; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); }
+  .metin { align-content: end; text-align: start; justify-items: start; } .alt { justify-self: start; } #bilgi { text-align: start; }
+}
+@media (min-width: 900px) and (min-height: 521px) { :root { --h1: 72px; --h2: 32px; --p: 18px; --k: 16px; } main { padding: 24px 48px 48px; max-width: 1680px; margin-inline: auto; } .metin { gap: 16px; } .alt { gap: 16px; } }
+@media (min-width: 900px) and (min-height: 521px) and (max-height: 760px) { :root { --h1: 48px; } }
+@media (orientation: landscape) and (max-height: 520px) { :root { --h1: 32px; --h2: 20px; --p: 16px; --k: 14px; } main { grid-template-rows: auto minmax(0, 1fr) auto 0; row-gap: 4px; } .metin { min-height: 0; } .mezura { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+<meta name="description" content="Cetvel kullanmadan beş ölçüyü tahmin et. Günlük puanını arkadaşlarınla karşılaştır.">
+<meta name="sayim" content="/api/ikizkum"><meta name="uygulama" content="gozkarari"><meta name="sekme" content="Göz Kararı: Günlük Ölçme ve Tahmin Oyunu"><meta name="istek" content="var">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Göz Kararı","alternateName":"By Eye","description":"Cetvel kullanmadan beş ölçüyü tahmin et. Günlük puanını arkadaşlarınla karşılaştır.","url":"https://www.emirr.com.tr/gozkarari","image":"https://www.emirr.com.tr/gozkarari/onizleme.jpg","inLanguage":["tr","en"],"applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":0,"priceCurrency":"TRY"},"author":{"@type":"Person","name":"Emir Aydın","url":"https://www.emirr.com.tr"}}</script>
+<style>
+:root { --istek-zemin: #f4f1e3; --istek-yazi: #1c1b14; --istek-dugme: #ffd02e; --istek-dugme-yazi: #1c1b14; }
+/* Sitedeki sürümün şeridi; renkler uygulama.json içindeki "istek" alanından, yazı tipi uygulamadan gelir. */
+.istek { position: fixed; z-index: 50; inset-block-start: calc(4px + env(safe-area-inset-top, 0px)); inset-inline: 8px; display: flex; align-items: center; gap: 8px; box-sizing: border-box; max-width: 424px; min-height: 56px; margin-inline: auto; padding: 4px 4px 4px 16px; border-radius: 12px; background: var(--istek-zemin); color: var(--istek-yazi); text-align: start; box-shadow: 0 8px 32px rgb(0 0 0 / .32); animation: istek-gel .24s cubic-bezier(.2, .8, .2, 1); }
+.istek p { flex: 1 1 0; min-width: 0; margin: 0; color: inherit; font-size: 16px; line-height: 20px; font-weight: 600; }
+.istek :is(button, a) { flex: none; display: grid; place-items: center; box-sizing: border-box; width: auto; min-height: 48px; margin: 0; padding: 8px 16px; border: 1px solid currentcolor; border-radius: 8px; background: none; color: inherit; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+.istek p + :is(button, a) { border-color: transparent; background: var(--istek-dugme); color: var(--istek-dugme-yazi); }
+.istek :is(button, a):focus-visible { outline: 3px solid var(--istek-yazi); outline-offset: 2px; }
+.istek :is(button, a):active { transform: scale(.98); }
+/* Sitede satış yok: "geri yükle" düğmesi görünmez. */
+:is(#tam-geri, #geri-yukle, #geriYukle) { display: none !important; }
+@keyframes istek-gel { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .istek { animation: none; } }
+</style>
+<script type="module">
+// Yalnız sitedeki sürüme eklenir (yap.mjs koyar), iPhone uygulamasında yoktur. Uygulama olup biteni 'olay' ile duyurur, burası dinler.
+// Üç işi var: internetsiz açılmayı kurmak, kaç tarayıcının oynadığını isimsiz saymak ve ilk iş bitince "uygulaması çıksın mı" diye sormak.
+const ayar = ad => document.querySelector(`meta[name=${ad}]`)?.content ?? '';
+const AD = ayar('uygulama'), KAYIT = AD + '-sayim', OLAYLAR = ['acti', 'oynadi', 'bitirdi', 'dondu', 'yolladi', 'linkle', 'istedi'], ALTI_SAAT = 216e5;
+
+function oku() {
+  let d; try { d = JSON.parse(localStorage.getItem(KAYIT)); } catch { /* bozuk ya da kapalı */ }
+  const dizi = x => (Array.isArray(x) ? x.filter(o => OLAYLAR.includes(o)) : []), sayi = x => (Number.isFinite(x) ? x : 0);
+  return { ilk: sayi(d?.ilk), giden: dizi(d?.giden), kuyruk: dizi(d?.kuyruk), soruldu: sayi(d?.soruldu), cevap: d?.cevap === true };
+}
+const yaz = d => { try { localStorage.setItem(KAYIT, JSON.stringify(d)); return true; } catch { return false; } };
+
+// ---- Sayım: her olay bu tarayıcıdan bir kez gider, sunucuda yalnız günün toplamı artar. Otomatik tarayıcı sayılmaz ----
+let yolda = false, bekle = 0;
+async function yolla() {
+  const giden = oku().kuyruk; if (yolda || Date.now() < bekle || navigator.webdriver || !giden.length) return;
+  yolda = true; bekle = Date.now() + 3e4; let oldu = false;
+  try {
+    const c = await fetch(ayar('sayim'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(giden.map(o => `${AD}-${o}`)) });
+    oldu = c.ok; if (oldu) { const d = oku(); d.giden.push(...giden); d.kuyruk = d.kuyruk.filter(o => !giden.includes(o)); yaz(d); }
+  } catch { /* bağlantı yok */ }
+  yolda = false; if (oldu) { bekle = 0; yolla(); } // olmadıysa kuyrukta kalır; yarım dakika sonraki olayda ya da yeni açılışta denenir
+}
+function say(olay) {
+  if (!OLAYLAR.includes(olay)) return;
+  const d = oku(), ekle = [olay]; let degisti = false;
+  if (olay === 'oynadi') { if (!d.ilk) { d.ilk = Date.now(); degisti = true; } else if (Date.now() - d.ilk > ALTI_SAAT && new Date(d.ilk).toDateString() !== new Date().toDateString()) ekle.push('dondu'); }
+  for (const o of ekle) if (!d.giden.includes(o) && !d.kuyruk.includes(o)) { d.kuyruk.push(o); degisti = true; }
+  // Yazılamıyorsa hiç yollanmaz: aynı kişi her açılışta yeniden sayılırdı.
+  if (!degisti || yaz(d)) yolla();
+}
+
+// ---- "Uygulaması çıksın mı" şeridi: ilk iş bitince üst çubuğun yerine gelir, yeni hamlede gider, en çok iki kez sorulur ----
+const SOZ = {
+  tr: { soru: 'Uygulaması çıksın mı?', evet: 'Çıksın', hayir: 'Gerek yok', oldu: 'Not ettim, teşekkürler.', diger: 'Bütün oyunlar', kapat: 'Kapat' },
+  en: { soru: 'Should this be an app?', evet: 'Yes', hayir: 'No need', oldu: 'Noted, thank you.', diger: 'All games', kapat: 'Close' },
+};
+let kart = null, bekleyen = 0, sorulan = 0;
+const kaldir = () => { clearTimeout(bekleyen); bekleyen = 0; kart?.remove(); kart = null; };
+const dugme = (tur, yazi, is) => { const e = document.createElement(tur); e.textContent = yazi; if (is) { e.type = 'button'; e.onclick = is; } return e; };
+function sor() {
+  bekleyen = 0; const d = oku(), s = SOZ[document.documentElement.lang === 'en' ? 'en' : 'tr']; if (kart || d.cevap || Math.max(d.soruldu, sorulan) >= 2) return;
+  sorulan++; yaz({ ...d, soruldu: d.soruldu + 1 });
+  kart = document.createElement('aside'); kart.className = 'istek'; kart.setAttribute('aria-label', s.soru);
+  const yazi = document.createElement('p'), git = dugme('a', s.diger); git.href = '/oyunlar'; yazi.textContent = s.soru; yazi.setAttribute('role', 'status');
+  const bitir = () => yaz({ ...oku(), cevap: true });
+  kart.append(yazi, dugme('button', s.evet, () => { bitir(); say('istedi'); yazi.textContent = s.oldu; kart.replaceChildren(yazi, git, dugme('button', s.kapat, kaldir)); git.focus({ preventScroll: true }); }), dugme('button', s.hayir, () => { bitir(); kaldir(); }));
+  document.body.append(kart);
+}
+
+addEventListener('olay', o => {
+  say(o.detail);
+  if (o.detail === 'oynadi') kaldir();
+  if (o.detail === 'istedi') yaz({ ...oku(), cevap: true });
+  if (o.detail === 'bitirdi' && ayar('istek') && !bekleyen && !kart) bekleyen = setTimeout(sor, 2400);
+});
+say('acti');
+
+// ---- İnternetsiz açılma ve uygulama tanımı: ikisinin adresi yalnız ana ekrana eklenebilen uygulamaların sayfasında yazar ----
+const cevrimdisi = ayar('cevrimdisi'), tanim = ayar('tanim');
+if (tanim && !('standalone' in navigator)) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: tanim }));
+// Sayfa /ad, dosya /ad/cevrimdisi.js adresinde: alan elle verilir, site de bu dosyada Service-Worker-Allowed: /ad başlığını yollamalı.
+if (cevrimdisi) navigator.serviceWorker?.register(cevrimdisi, { scope: cevrimdisi.slice(0, cevrimdisi.lastIndexOf('/')) }).catch(() => { /* internetsiz açılmaz, uygulama sürer */ });
+</script>
+<link rel="canonical" href="https://www.emirr.com.tr/gozkarari">
+<link rel="icon" type="image/png" href="/gozkarari/simge-192.png">
+<link rel="apple-touch-icon" href="/gozkarari/simge-192.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:url" content="https://www.emirr.com.tr/gozkarari">
+<meta property="og:title" content="Göz Kararı"><meta property="og:description" content="Cetvelsiz ölç. Her gün herkese aynı beş ölçü: ortasını bul, açıyı tuttur, süreyi say.">
+<meta property="og:image" content="https://www.emirr.com.tr/gozkarari/onizleme.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="cevrimdisi" content="/gozkarari/cevrimdisi.js"><meta name="tanim" content="/gozkarari/uygulama.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Göz Kararı">
+</head>
+<body data-ekran="ana">
+<canvas id="bez" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <button id="geri" class="simge" data-etiket="geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <ol id="sira"></ol>
+    <button id="dil" class="simge"></button>
+    <button id="ses" class="simge" data-etiket="ses" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4L13 5v14l-5-4.5H4z"/><path class="acik" d="M16.5 9a4.5 4.5 0 010 6M19 6.5a8 8 0 010 11"/><path class="kapali" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  </header>
+  <div class="metin" role="status">
+    <h1 id="baslik"></h1>
+    <p id="alt-yazi"></p>
+    <p id="yarin"></p>
+  </div>
+  <div id="sahne" tabindex="0" role="application" data-etiket="sahne"></div>
+  <ol id="liste" hidden></ol>
+  <div class="alt">
+    <p id="bilgi" role="status"></p>
+    <button id="bir" class="mezura"></button>
+    <button id="tekrar" class="dikis" hidden></button>
+    <button id="iki" class="dikis"></button>
+    <button id="uc" class="dikis"></button>
+  </div>
+</main>
+<dialog id="gozum" tabindex="-1" autofocus aria-labelledby="gozum-baslik">
+  <h2 id="gozum-baslik" data-m="gozum"></h2>
+  <p id="gozum-ozet"></p>
+  <ul id="gozum-liste"></ul>
+  <button id="ekle" class="dikis" hidden data-m="telefonaEkle"></button><p id="ekle-yazi" role="status"></p>
+  <div class="pencere-alt"><button class="mezura kapat" data-m="kapat"></button></div>
+</dialog>
+<dialog id="tam" tabindex="-1" autofocus aria-labelledby="tam-baslik">
+  <h2 id="tam-baslik" data-m="tamBaslik"></h2>
+  <p data-m="tamYazi"></p>
+  <p id="tam-durum" role="status"></p>
+  <button id="tam-al" class="mezura"></button>
+  <button id="tam-geri" class="dikis" data-m="geriYukle"></button>
+  <button class="dikis kapat" data-m="sonra"></button>
+</dialog>
+<script type="module">
+const M0_cekirdek_js = (() => {
+// Küçük oyun ve uygulamaların ortak parçaları: kayıt, ses, titreşim, paylaşma, dil, günlük tohum, döngü, tuval, satın alma, telefona ekleme.
+// Görünüş burada yok; her uygulama kendi yüzünü kendi çizer. Dış istek yapmaz: isimsiz sayım yalnız sayfada adresi yazılıysa çalışır.
+
+const $ = id => document.getElementById(id);
+const sinirla = (n, az, cok) => Math.min(cok, Math.max(az, n));
+/** Pencereyi açar; ilk odak düğmeye değil pencerenin kendisine gider, böylece açılışta çerçeve çizilmez. */
+const pencere = d => { d.showModal(); d.focus({ preventScroll: true }); d.scrollTop = 0; };
+const kabuk = globalThis.webkit?.messageHandlers?.kopru; // iPhone uygulaması
+const ayar = ad => globalThis.document?.querySelector(`meta[name=${ad}]`)?.content;
+/** Sitedeki sürüm: adresi yap.mjs yazar. Orada satış yoktur, ücretsiz kısım açıktır, dil Türkçe başlar. */
+const sitede = !kabuk && Boolean(ayar('sayim'));
+/** İlk çizim bitince çağrılır; iPhone'da açılış ekranı kalkar. */
+const hazir = () => { kabuk?.postMessage({ ne: 'hazir' }); };
+/** Ekran kararmasın: sayaç ve uzun işler için. */
+const acikTut = acik => { kabuk?.postMessage({ ne: 'acikTut', acik }); };
+/** Yayındaki adres. Denemede ve iPhone'da boştur; paylaşılan yazıya bozuk link girmez. */
+const adresim = () => document.querySelector('link[rel=canonical]')?.href ?? '';
+const azHareket = () => globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches ?? false;
+
+// ---- Kayıt: yalnız bu cihazda. Bozuk ya da kapalı depo oyunu durdurmaz. ----
+function kayitAc(ad, bos, denetle = d => d, { uyar = true } = {}) {
+  const nesne = d => d && typeof d === 'object' && !Array.isArray(d), yeni = () => structuredClone(bos); // iç içe diziler ortak kalmasın
+  const oku = yazi => { let d; try { d = JSON.parse(yazi); } catch { /* bozuk */ } try { return denetle({ ...yeni(), ...(nesne(d) ? d : {}) }) ?? yeni(); } catch { return yeni(); } };
+  let ham = null; try { ham = localStorage.getItem(ad); } catch { /* kapalı */ }
+  const veri = oku(ham), degis = d => { for (const k of Object.keys(veri)) delete veri[k]; Object.assign(veri, d); };
+  // Aynı oyun iki sekmede açıksa eski hâl, öbür sekmedeki yeni ilerlemenin üstüne yazılmasın.
+  const tazele = yazi => { ham = yazi; degis(oku(yazi)); };
+  globalThis.addEventListener?.('storage', o => { if (o.key === ad || o.key === null) tazele(o.key === null ? null : o.newValue); });
+  return {
+    veri,
+    yaz(ek = {}) {
+      let simdi = ham; try { simdi = localStorage.getItem(ad); } catch { /* kapalı */ }
+      const baska = simdi !== ham; if (baska) tazele(simdi);
+      for (const [k, y] of Object.entries(ek)) veri[k] = baska && nesne(y) && nesne(veri[k]) ? { ...veri[k], ...y } : y;
+      const yazi = JSON.stringify(veri); try { localStorage.setItem(ad, yazi); ham = yazi; return true; } catch { if (uyar) kayitOlmadi(); return false; }
+    },
+    sil() { degis(yeni()); ham = null; try { localStorage.removeItem(ad); } catch { /* kapalı */ } },
+  };
+}
+let uyardi = false;
+/** Kayıt tutulamadığını bir kez söyler. Her yeni yazma bütün kaydı yeniden dener. */
+function kayitOlmadi() {
+  if (uyardi || !globalThis.document?.body) return; uyardi = true; const p = document.createElement('p'); p.setAttribute('role', 'status');
+  p.textContent = document.documentElement.lang === 'en' ? 'This device is not saving your progress. If you close the page, you start over.' : 'Bu cihaz ilerlemeni saklamıyor. Sayfayı kapatırsan baştan başlarsın.';
+  p.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:99;max-width:480px;margin:0 auto;padding:16px;border-radius:8px;background:Canvas;color:CanvasText;font:16px/1.4 system-ui;pointer-events:none'; document.body.append(p); setTimeout(() => p.remove(), 7000);
+}
+if (kabuk) globalThis.addEventListener('kayit-olmadi', kayitOlmadi);
+
+// ---- Gün ve rastgelelik: aynı gün herkese aynı bulmaca, sunucu gerekmez ----
+const gunNo = (d = new Date(), ilk = [2026, 11, 25]) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(...ilk)) / 864e5) + 1;
+/** Gün numarasının takvim günü: gece yarısını geçen bulmaca başladığı günün adıyla paylaşılır. */
+const gunTarihi = (no, ilk = [2026, 11, 25]) => new Date(ilk[0], ilk[1], ilk[2] + no - 1);
+function rast(tohum) { // mulberry32
+  let a = typeof tohum === 'string' ? [...tohum].reduce((t, c) => Math.imul(t ^ c.codePointAt(0), 16777619) >>> 0, 2166136261) : tohum >>> 0;
+  const r = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  r.tam = (az, cok) => az + Math.floor(r() * (cok - az + 1));
+  r.sec = dizi => dizi[Math.floor(r() * dizi.length)];
+  r.karistir = dizi => { const d = [...dizi]; for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; };
+  return r;
+}
+/** Seri: dün oynadıysa uzar, bugün ya da daha yeni bir gün oynadıysa aynı kalır, araya gün girdiyse baştan başlar. */
+const seriIlerlet = (seri, gun) => (seri?.son >= gun ? seri : { son: gun, boy: seri?.son === gun - 1 ? seri.boy + 1 : 1, enUzun: Math.max(seri?.enUzun ?? 0, seri?.son === gun - 1 ? seri.boy + 1 : 1) });
+
+// ---- Dil: telefon Türkçeyse Türkçe, değilse İngilizce; elle de değişir. Sitede sonu "Site" ile biten söz varsa o söylenir (tamYazi yerine tamYaziSite) ----
+function dilSec(sozler, secili) {
+  const d = sozler[secili] ? secili : sitede || (globalThis.navigator?.languages ?? [globalThis.navigator?.language ?? 'tr']).some(x => /^tr\b/i.test(x)) ? 'tr' : 'en';
+  const s = sozler[d] ?? sozler.tr;
+  const bul = k => s[k] ?? sozler.tr[k], m = (k, ...v) => { const y = (sitede ? bul(k + 'Site') : undefined) ?? bul(k); if (y === undefined) throw Error('söz yok: ' + k); return typeof y === 'function' ? y(...v) : y; };
+  m.dil = d;
+  m.uygula = (kok = document) => {
+    document.documentElement.lang = d;
+    for (const e of kok.querySelectorAll('[data-m]')) e.textContent = m(e.dataset.m);
+    for (const e of kok.querySelectorAll('[data-etiket]')) e.setAttribute('aria-label', m(e.dataset.etiket));
+  };
+  return m;
+}
+
+/** Sekmenin adı. Sitede Türkçe sayfanın adı aramada görünen başlıktır, uygulama onu kendi adıyla ezmesin. */
+const sekmeAdi = (m, ad) => { document.title = (sitede && m.dil === 'tr' && ayar('sekme')) || ad; };
+
+// ---- Ses: dosya yok, hepsi anında üretilir ----
+function sesKur(sessizMi = () => false) {
+  let ac, ana, cikis, kum; const calan = new Set();
+  const ac_ = () => {
+    if (!ac) {
+      const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return null;
+      ac = new A(); ana = ac.createDynamicsCompressor(); ana.connect(ac.destination); cikis = ac.createGain(); cikis.connect(ana);
+      kum = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const v = kum.getChannelData(0); for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => { /* dokunulmadan ses açılmaz */ });
+    return ac;
+  };
+  globalThis.document?.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (!sessizMi()) ac.resume().catch(() => {}); });
+  const izle = k => { calan.add(k); k.onended = () => calan.delete(k); };
+  const zarf = (guc, saldir, sure, t) => { const z = ac.createGain(); z.gain.setValueAtTime(0.0001, t); z.gain.exponentialRampToValueAtTime(Math.max(guc, 0.0002), t + saldir); z.gain.exponentialRampToValueAtTime(0.0001, t + saldir + sure); z.connect(cikis); return z; };
+  return {
+    /** Tek nota. kay: bitişteki frekans çarpanı. */
+    ton(f, sure = 0.2, { tur = 'sine', guc = 0.15, kay = 1, gecikme = 0, saldir = 0.005 } = {}) {
+      if (sessizMi() || !ac_()) return; const t = ac.currentTime + gecikme, o = ac.createOscillator(); o.type = tur; o.frequency.setValueAtTime(f, t);
+      if (kay !== 1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * kay), t + saldir + sure); o.connect(zarf(guc, saldir, sure, t)); izle(o); o.start(t); o.stop(t + saldir + sure + 0.05);
+    },
+    /** Kısa hışırtı: kum, fırça, kesme. */
+    hisir(sure = 0.1, { f = 1800, q = 0.8, guc = 0.15, suzgec = 'bandpass', kay = 1, gecikme = 0, saldir = 0.004 } = {}) {
+      if (sessizMi() || !ac_()) return; const t = ac.currentTime + gecikme, k = ac.createBufferSource(), s = ac.createBiquadFilter(); k.buffer = kum; k.loop = true; s.type = suzgec; s.Q.value = q;
+      s.frequency.setValueAtTime(f, t); if (kay !== 1) s.frequency.exponentialRampToValueAtTime(Math.max(40, f * kay), t + saldir + sure); k.connect(s).connect(zarf(guc, saldir, sure, t)); izle(k); k.start(t, Math.random()); k.stop(t + saldir + sure + 0.05);
+    },
+    /** Sürekli ses: dökme, sürtme, uğultu. ayar({f, guc}) ile canlı değişir, dur() ile söner. */
+    surekli({ tur = 'hisir', f = 900, q = 1, suzgec = 'bandpass' } = {}) {
+      if (sessizMi() || !ac_()) return { ayar() {}, dur() {} };
+      const z = ac.createGain(); z.gain.value = 0.0001; z.connect(cikis); let k, hedef;
+      if (tur === 'hisir') { k = ac.createBufferSource(); k.buffer = kum; k.loop = true; const s = ac.createBiquadFilter(); s.type = suzgec; s.Q.value = q; s.frequency.value = f; k.connect(s).connect(z); hedef = s.frequency; } else { k = ac.createOscillator(); k.type = tur; k.frequency.value = f; k.connect(z); hedef = k.frequency; }
+      izle(k); k.start(); let bitti = false;
+      return {
+        ayar({ f: yeni, guc, hiz = 0.04 }) { if (bitti) return; const t = ac.currentTime; if (yeni) hedef.setTargetAtTime(yeni, t, hiz); if (guc !== undefined) z.gain.setTargetAtTime(sessizMi() ? 0.0001 : Math.max(guc, 0.0001), t, hiz); },
+        dur(sure = 0.12) { if (bitti) return; bitti = true; const t = ac.currentTime; z.gain.setTargetAtTime(0.0001, t, sure / 3); try { k.stop(t + sure * 2); } catch { /* kes() durdurmuş */ } },
+      };
+    },
+    /** Çalan her şeyi o anda keser: ses kapatılınca, ekrandan çıkınca. */
+    kes() {
+      if (!ac) return; const t = ac.currentTime; for (const k of calan) { try { k.stop(t); k.disconnect(); } catch { /* daha başlamamış */ } } calan.clear();
+      cikis.disconnect(); cikis = ac.createGain(); cikis.connect(ana);
+    },
+    uyandir: () => { if (!sessizMi()) ac_(); },
+  };
+}
+
+// ---- Titreşim. guc: 1 hafif, 2 orta, 3 başarı ----
+const titre = (guc = 1) => { if (kabuk) kabuk.postMessage({ ne: 'titre', guc })?.catch?.(() => {}); else globalThis.navigator?.vibrate?.(guc > 2 ? [12, 40, 20] : guc * 10); };
+
+// ---- Paylaşma: telefonun kendi penceresi; yoksa resim iner, yazı kopyalanır ----
+const resimYap = (tuval, ad = 'resim.png') => new Promise((o, h) => tuval.toBlob(b => (b ? o(new File([b], ad, { type: 'image/png' })) : h(Error('resim olmadı'))), 'image/png'));
+/** Dosyayı verir: tarayıcıda iner, iPhone'da paylaşma penceresi açılır (uygulamanın içinde indirme bağlantısı çalışmaz). 'indi', 'paylasildi', 'vazgecti' ya da 'olmadi' döner. */
+async function indir(dosya) { if (kabuk) return paylas({ dosya }); const a = document.createElement('a'); a.href = URL.createObjectURL(dosya); a.download = dosya.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'indi'; }
+/** Sayfayı yazdırır. iPhone uygulamasının içinde window.print çalışmaz, pencereyi kabuk açar ve kısa yazdırma görünümü yüzünden başa dönen sayfayı yerine getirir. Açılamazsa 'olmadi' döner. */
+async function yazdir(yatay = false) { if (!kabuk) { globalThis.print(); return 'yazdi'; } const top = globalThis.scrollY; dispatchEvent(new Event('beforeprint')); try { return (await kabuk.postMessage({ ne: 'yazdir', yatay })) ? 'yazdi' : 'vazgecti'; } catch { return 'olmadi'; } finally { globalThis.scrollTo?.({ top, behavior: 'instant' }); } }
+async function paylas({ metin = '', adres = '', dosya } = {}) {
+  if (kabuk) {
+    const veri = dosya && await new Promise((o, h) => { const r = new FileReader(); r.onload = () => o(String(r.result).split(',')[1]); r.onerror = h; r.readAsDataURL(dosya); });
+    try { return (await kabuk.postMessage({ ne: 'paylas', metin, adres, ad: dosya?.name, veri })) ? 'paylasildi' : 'vazgecti'; } catch { return 'olmadi'; }
+  }
+  const p = { ...(metin && { text: metin }), ...(adres && { url: adres }), ...(dosya && { files: [dosya] }) };
+  if (navigator.canShare?.(p)) try { await navigator.share(p); return 'paylasildi'; } catch (h) { if (h.name === 'AbortError' || h.name === 'InvalidStateError') return 'vazgecti'; } // ikincisi: pencere zaten açık
+  if (dosya) { indir(dosya); return 'indi'; }
+  try { await navigator.clipboard.writeText([metin, adres].filter(Boolean).join(' ')); return 'kopyalandi'; } catch { return 'olmadi'; }
+}
+
+// ---- Tuval ve döngü ----
+/** Tuvali ekrana keskin oturtur; boyut değişince ciz(genişlik, yükseklik) çağrılır. */
+function tuvalKur(tuval, ciz, { enCok = 2.5 } = {}) {
+  const g = tuval.getContext('2d'), o = { g, en: 0, boy: 0, k: 1 }; let ilk = true; // ilk çizim, çağıran dosya yüklenip bitince gelir
+  const olc = () => { const r = tuval.getBoundingClientRect(); if (!r.width || !r.height) return; const k = Math.min(enCok, globalThis.devicePixelRatio || 1), w = Math.round(r.width * k), h = Math.round(r.height * k); if (tuval.width !== w || tuval.height !== h) { tuval.width = w; tuval.height = h; } o.en = r.width; o.boy = r.height; o.k = k; g.setTransform(k, 0, 0, k, 0, 0); if (ilk) { ilk = false; queueMicrotask(() => ciz(o)); } else ciz(o); };
+  new ResizeObserver(olc).observe(tuval); olc(); o.yenile = olc; return o;
+}
+/** Her karede adim(saniye, geçen, gerçek). saniye yavaş telefonda 0,05'te kesilir, gerçek kesilmez: süre ölçen onu kullanır. false dönünce durur; sayfa gizliyken işlemez, dönünce zıplamaz. */
+function dongu(adim) {
+  let son = 0, gecen = 0, acik = false, no = 0;
+  const kare = t => { if (!acik) return; const f = son ? Math.min(1, (t - son) / 1000) : 1 / 60, s = Math.min(0.05, f); son = t; gecen += s; if (adim(s, gecen, f) === false) { acik = false; return; } no = requestAnimationFrame(kare); };
+  const d = { basla() { if (acik) return d; acik = true; son = 0; no = requestAnimationFrame(kare); return d; }, dur() { acik = false; cancelAnimationFrame(no); }, get acik() { return acik; } };
+  document.addEventListener('visibilitychange', () => { son = 0; });
+  return d;
+}
+/** Parmağın tuval üstündeki yeri (CSS pikseli). */
+const yer = (o, tuval) => { const r = tuval.getBoundingClientRect(); return { x: o.clientX - r.left, y: o.clientY - r.top }; };
+
+// ---- Satın alma: iPhone uygulamasında mağaza; denemede hepsi açık; sitede satış yok, düğme "uygulaması çıksın" isteği olur ----
+const satin = {
+  acik: new Set(), deneme: !kabuk && !sitede, sira: 0, son: null, esitleme: null, bekleyen: false,
+  /** Geç onaylanan ya da başka cihazdan gelen alışveriş açılınca çağrılır; ekranı yeniler. */
+  degisince: null,
+  var(kod) { return this.deneme || this.acik.has(kod); },
+  /** Alınanları okur; mağazaya ulaşamazsa false. Araya yeni sorgu girerse onun cevabını bekler. esitle: "geri yükle" düğmesi için önce hesapla eşitler; o sürerken kendiliğinden gelen sorgu sırasını bekler. Sorgu sürerken alınan ürünü eski yanıt silmez. */
+  async yenile(esitle = false) {
+    if (!kabuk) return true; if (this.esitleme) return esitle ? this.esitleme : this.esitleme.then(() => this.yenile());
+    const no = ++this.sira;
+    const is = (async () => {
+      try { const l = new Set(await kabuk.postMessage({ ne: esitle ? 'geriYukle' : 'alinanlar' })); if (no !== this.sira) return this.son === is || this.son; const farkli = l.size !== this.acik.size || [...l].some(k => !this.acik.has(k)); this.acik = l; if (farkli) this.degisince?.(); return true; } catch { return this.son !== is && this.son; }
+    })();
+    this.son = is; if (!esitle) return is; return this.esitleme = is.finally(() => { this.esitleme = null; });
+  },
+  async fiyat(kod) { if (!kabuk) return null; try { return await kabuk.postMessage({ ne: 'fiyat', kod }); } catch { return null; } },
+  /** Aldıysa true. false iken bekleyen doğruysa onay bekleniyordur (aile onayı gibi); onay gelince degisince çağrılır. */
+  async al(kod) { if (!kabuk) { if (sitede) olay('istedi'); return !sitede; } this.bekleyen = false; try { const s = await kabuk.postMessage({ ne: 'al', kod }); this.bekleyen = s === 'bekliyor'; if (s === true || s === 1) { this.sira++; this.acik.add(kod); } } catch { /* vazgeçti ya da mağaza kapalı */ } return this.acik.has(kod); },
+};
+if (kabuk) globalThis.addEventListener('alinanlar', () => satin.yenile());
+
+// ---- Olaylar: 'oynadi', 'bitirdi', 'yolladi', 'linkle', 'istedi'. Yalnız sitede duyurulur; sayan ve soran site.js'tir ----
+const olay = ad => { if (sitede) dispatchEvent(new CustomEvent('olay', { detail: ad })); };
+
+// ---- "Telefona ekle" düğmesi: yalnız sitedeki sürümde. İnternetsiz açılmayı ve uygulama tanımını site.js kurar ----
+function telefonaEkleKur({ dugme, soz, sozler }) {
+  const dosya = document.querySelector('meta[name=cevrimdisi]')?.content, iphone = 'standalone' in navigator;
+  const simgeden = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches; let pencere;
+  if (dugme) dugme.hidden = !dosya || simgeden || !matchMedia('(pointer:coarse)').matches; if (!dosya) return;
+  addEventListener('beforeinstallprompt', o => { o.preventDefault(); pencere = o; }); addEventListener('appinstalled', () => { if (dugme) dugme.hidden = true; });
+  dugme?.addEventListener('click', async () => { if (pencere) { const p = pencere; pencere = null; await p.prompt(); return; } if (soz) soz.textContent = iphone ? sozler.iphone : sozler.android; });
+}
+
+return { $, sinirla, pencere, kabuk, sitede, hazir, acikTut, adresim, azHareket, kayitAc, gunNo, gunTarihi, rast, seriIlerlet, dilSec, sekmeAdi, sesKur, titre, resimYap, indir, yazdir, paylas, tuvalKur, dongu, yer, satin, olay, telefonaEkleKur };
+})();
+const M1_olcu_js = (() => {
+// Ölçü soruları ve puanlama. Ekrana dokunmaz; her şey 100x100'lük bir karede yaşar, telefonda da masaüstünde de herkes aynı soruyu görür.
+const { rast, sinirla } = M0_cekirdek_js;
+
+const DER = Math.PI / 180, uzak = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const ARALIK = [4, 96], icinde = (...n) => n.every(p => p.every(x => x >= ARALIK[0] && x <= ARALIK[1]));
+const dene = f => { for (let i = 0; i < 400; i++) { const s = f(); if (s) return s; } throw Error('soru kurulamadı'); };
+const nokta = (s, t) => [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t];
+
+function cizgi(r) {
+  const boy = 58 + r() * 26, aci = r() * Math.PI, dx = Math.cos(aci) * boy / 2, dy = Math.sin(aci) * boy / 2, yer = d => 5 + Math.abs(d) + r() * (90 - 2 * Math.abs(d)), x = yer(dx), y = yer(dy);
+  return r() < 0.5 ? { a: [x - dx, y - dy], b: [x + dx, y + dy] } : { a: [x + dx, y + dy], b: [x - dx, y - dy] };
+}
+const kay = (s, c, once, simdi) => { const L = uzak(s.a, s.b); return { t: sinirla(c.t + ((simdi[0] - once[0]) * (s.b[0] - s.a[0]) + (simdi[1] - once[1]) * (s.b[1] - s.a[1])) / (L * L), 0, 1) }; };
+const gez = (s, c, once, simdi) => ({ x: sinirla(c.x + simdi[0] - once[0], 0, 100), y: sinirla(c.y + simdi[1] - once[1], 0, 100) });
+const don = (s, c, once, simdi) => { let f = Math.atan2(simdi[1] - s.o[1], simdi[0] - s.o[0]) - Math.atan2(once[1] - s.o[1], once[0] - s.o[0]); f = Math.atan2(Math.sin(f), Math.cos(f)) / DER * -s.yon; return { a: sinirla(c.a + f, 3, 177) }; };
+const cek = (enAz, enCok) => (s, c, once, simdi) => ({ L: sinirla(c.L + simdi[0] - once[0], enAz, enCok) });
+const BOY_SINIRI = { boy: 84, hafiza: 86 };
+const boyCizimOrani = tur => BOY_SINIRI[tur] ? 90 / BOY_SINIRI[tur] : 1;
+
+/** Kabın t yüksekliğindeki yarı genişliği; t 0 dip, 1 ağız. */
+const kapEn = (s, t) => (1 - t) ** 2 * s.w[0] + 2 * t * (1 - t) * s.w[1] + t * t * s.w[2];
+const DILIM = 240;
+function dolulukOrani(s, h) { let hepsi = 0, dolu = 0; for (let i = 0; i < DILIM; i++) { const t = (i + 0.5) / DILIM, e = kapEn(s, t); hepsi += e; dolu += e * sinirla(h * DILIM - i, 0, 1); } return dolu / hepsi; }
+
+// yari: puanın yarıya indiği şaşma. bas: iğnenin ilk yeri (cevaptan uzak). tam: doğru cevap.
+const TURLER = {
+  orta: { grup: 'yer', yari: 4, kur: r => ({ ...cizgi(r), p: 0.5 }), bas: (s, r) => ({ t: r() < 0.5 ? 0.12 : 0.88 }), sur: kay, tam: s => ({ t: s.p }), hata: (s, c) => Math.abs(c.t - s.p) * 100 },
+  oran: { grup: 'yer', yari: 5, kur: r => { const [p, q] = r.sec([[1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5]]); return { ...cizgi(r), p: p / q, pay: p, payda: q }; }, bas: s => ({ t: s.p < 0.5 ? 0.92 : 0.08 }), sur: kay, tam: s => ({ t: s.p }), hata: (s, c) => Math.abs(c.t - s.p) * 100 },
+  merkez: { grup: 'yer', yari: 4, kur: r => { const R = 24 + r() * 18; return { R, x: R + 6 + r() * (88 - 2 * R), y: R + 6 + r() * (88 - 2 * R), acik: r() * 360 }; }, bas: (s, r) => { const f = r() * 6.283; return { x: s.x + Math.cos(f) * s.R * 0.6, y: s.y + Math.sin(f) * s.R * 0.6 }; }, sur: gez, tam: s => ({ x: s.x, y: s.y }), hata: (s, c) => Math.hypot(c.x - s.x, c.y - s.y) / (2 * s.R) * 100 },
+  kesisme: { grup: 'yer', yari: 5, kur: r => dene(() => { const p = [28 + r() * 44, 28 + r() * 44], f = r() * 360, g = f + (r() < 0.5 ? -1 : 1) * (45 + r() * 65), kol = a => { const u = 17 + r() * 8, v = u + 26 + r() * 8; return [[p[0] + Math.cos(a * DER) * u, p[1] + Math.sin(a * DER) * u], [p[0] + Math.cos(a * DER) * v, p[1] + Math.sin(a * DER) * v]]; }, k = [kol(f), kol(g)]; return icinde(...k.flat()) && { p, k }; }),
+    bas: s => ({ x: s.p[0] > 50 ? 12 : 88, y: s.p[1] > 50 ? 12 : 88 }), sur: gez, tam: s => ({ x: s.p[0], y: s.p[1] }), hata: (s, c) => Math.hypot(c.x - s.p[0], c.y - s.p[1]) },
+  aci: { grup: 'aci', yari: 8, kur: r => { const yon = r() < 0.5 ? 1 : -1, hedef = dene(() => { const h = r.tam(18, 162); return ![30, 45, 60, 90, 120, 135, 150].some(x => Math.abs(x - h) < 3) && h; }); return { o: [50, 66], yon, taban: (yon > 0 ? 0 : 180) + yon * (r() * 24 - 12), hedef }; }, bas: s => ({ a: s.hedef < 90 ? 168 : 12 }), sur: don, tam: s => ({ a: s.hedef }), hata: (s, c) => Math.abs(c.a - s.hedef) },
+  dik: { grup: 'aci', yari: 4, kur: r => { const yon = r() < 0.5 ? 1 : -1; return { o: [50, 64], yon, taban: (yon > 0 ? 0 : 180) + yon * (r() < 0.5 ? -1 : 1) * (12 + r() * 24), hedef: 90 }; }, bas: (s, r) => ({ a: r() < 0.5 ? 45 : 138 }), sur: don, tam: () => ({ a: 90 }), hata: (s, c) => Math.abs(c.a - 90) },
+  boy: { grup: 'boy', yari: 8, kur: r => ({ L: 36 + r() * 40 }), bas: s => ({ L: s.L > 54 ? 14 : 80 }), sur: cek(4, BOY_SINIRI.boy), tam: s => ({ L: s.L }), hata: (s, c) => Math.abs(c.L - s.L) / s.L * 100 },
+  hafiza: { grup: 'boy', yari: 10, goster: 1.6, kur: r => ({ L: 28 + r() * 48, f: r.sec([-60, -35, 35, 60, 90]) }), bas: s => ({ L: s.L > 52 ? 12 : 82 }), sur: cek(4, BOY_SINIRI.hafiza), tam: s => ({ L: s.L }), hata: (s, c) => Math.abs(c.L - s.L) / s.L * 100 },
+  alan: { grup: 'boy', yari: 14, kur: r => ({ R: 11 + r() * 8 }), bas: s => ({ L: s.R > 15 ? 14 : 44 }), sur: cek(6, 46), tam: s => ({ L: Math.sqrt(Math.PI) * s.R }), hata: (s, c) => Math.abs(c.L * c.L - Math.PI * s.R * s.R) / (Math.PI * s.R * s.R) * 100 },
+  dolu: { grup: 'boy', yari: 6, kur: r => { const [p, q] = r.sec([[1, 2], [1, 3], [1, 4], [3, 4], [2, 3]]); return { p: p / q, pay: p, payda: q, w: r.sec([[8, 20, 34], [30, 30, 12], [12, 46, 12], [32, 8, 32], [10, 10, 38]]) }; }, bas: s => ({ h: s.p > 0.5 ? 0.12 : 0.92 }), sur: (s, c, once, simdi) => ({ h: sinirla(c.h - (simdi[1] - once[1]) / 80, 0, 1) }),
+    tam: s => { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const o = (a + b) / 2; if (dolulukOrani(s, o) < s.p) a = o; else b = o; } return { h: (a + b) / 2 }; }, hata: (s, c) => Math.abs(dolulukOrani(s, c.h) - s.p) * 100 },
+  say: { grup: 'his', yari: 14, goster: 1.6, kur: r => { const n = r.tam(14, 54), y = []; dene(() => { const p = [7 + r() * 86, 7 + r() * 86]; if (y.every(q => uzak(p, q) > 8.4)) y.push([...p, r.tam(0, 3), r() * 6.283]); return y.length === n; }, 0); return { n, y }; }, bas: s => ({ n: s.n > 30 ? 10 : 50, kalan: 0 }), sur: (s, c, once, simdi) => { const k = c.kalan + (simdi[0] - once[0]) / 1.5, a = Math.trunc(k); return { n: sinirla(c.n + a, 1, 99), kalan: k - a }; }, tam: s => ({ n: s.n, kalan: 0 }), hata: (s, c) => Math.abs(c.n - s.n) / s.n * 100 },
+  sure: { grup: 'his', yari: 12, tut: true, kur: r => ({ sn: r.tam(3, 7) }), bas: () => ({ sn: 0 }), sur: (s, c) => c, tam: s => ({ sn: s.sn }), hata: (s, c) => Math.min(100, Math.abs(c.sn - s.sn) / s.sn * 100) },
+  hareket: { grup: 'his', yari: 6, kos: true, kur: r => ({ x: 70 + r() * 22, hiz: 20 + r() * 18, ortu: 38 + r() * 8 }), bas: () => ({ x: 6 }), sur: (s, c) => c, tam: s => ({ x: s.x }), hata: (s, c) => Math.min(100, Math.abs(c.x - s.x)) },
+};
+const GRUPLAR = ['yer', 'aci', 'boy', 'his'];
+const grupTurleri = g => Object.keys(TURLER).filter(t => TURLER[t].grup === g);
+
+function soruKur(tur, tohum) { const r = rast(tohum), s = TURLER[tur].kur(r); return { tur, s, c: TURLER[tur].bas(s, r) }; }
+const puanla = (hata, yari) => Math.round(100 * 2 ** (-hata / yari));
+function hataBirimi(tur) {
+  if (TURLER[tur].grup === 'aci') return 'derece';
+  if (tur === 'kesisme' || tur === 'hareket') return 'birim';
+  if (tur === 'oran' || tur === 'dolu') return 'yuzdePuan';
+  return 'yuzde';
+}
+function olc({ tur, s, c }) { const T = TURLER[tur], hata = T.hata(s, c); return { hata, puan: puanla(hata, T.yari) }; }
+
+function cizgiGorunumu({ a, b }) {
+  const k = 86 / uzak(a, b);
+  const eksenler = a.map((x, i) => {
+    const yari = (b[i] - x) * k / 2;
+    const orta = sinirla((x + b[i]) / 2, 7 + Math.abs(yari), 93 - Math.abs(yari));
+    return [orta - yari, orta + yari];
+  });
+  return { a: eksenler.map(e => e[0]), b: eksenler.map(e => e[1]) };
+}
+
+function olcuNoktasi(kutu, [x, y], tur) {
+  const k = kutu.b / 100;
+  return [(x - kutu.x) / k / boyCizimOrani(tur), (y - kutu.y) / k];
+}
+
+/** Günün beş ölçüsü: her gruptan bir tane, bir de sürpriz; aynı tür iki kez gelmez, dünün türleri mümkünse gelmez. */
+function gunluk(gun) {
+  const secim = (g, kacin) => { const r = rast('goz-gun-' + g), al = [], sec = l => { const d = l.filter(t => !al.includes(t)), y = d.filter(t => !kacin.includes(t)); al.push(r.sec(y.length ? y : d)); }; for (const x of GRUPLAR) sec(grupTurleri(x)); sec(Object.keys(TURLER)); return r.karistir(al); };
+  return secim(gun, secim(gun - 1, [])).map((tur, i) => soruKur(tur, `goz-${gun}-${i}`));
+}
+/** Usta sınavında izin verilen şaşma her ölçüde biraz daralır. */
+const izin = (tur, sira) => TURLER[tur].yari * Math.max(0.22, 1.5 * 0.93 ** sira);
+function ustaSoru(tohum, sira, turler = Object.keys(TURLER)) { const r = rast(`${tohum}-${sira}`), once = sira ? rast(`${tohum}-${sira - 1}`).sec(turler) : null; let tur = r.sec(turler); if (tur === once && turler.length > 1) tur = turler[(turler.indexOf(tur) + 1) % turler.length]; return soruKur(tur, `${tohum}-${sira}-s`); }
+
+/** Klavye: ok tuşları kaba, büyük harf tuşuyla ince ayar. */
+function tusla({ tur, s, c }, yon, ince) {
+  const T = TURLER[tur], k = ince ? 0.25 : 1, [dx, dy] = yon;
+  if (T.tut || T.kos) return c;
+  if (T.grup === 'aci') return { a: sinirla(c.a + (dx + -dy) * k, 3, 177) };
+  if (tur === 'orta' || tur === 'oran') return { t: sinirla(c.t + (dx || dy) * k / 100 * (dx ? Math.sign(s.b[0] - s.a[0]) || 1 : Math.sign(s.b[1] - s.a[1]) || 1), 0, 1) };
+  if (tur === 'say') return { n: sinirla(c.n + dx - dy, 1, 99), kalan: 0 };
+  if (tur === 'dolu') return { h: sinirla(c.h + (dx - dy) * k / 80, 0, 1) };
+  return T.sur(s, c, [0, 0], [(dx || (T.sur === gez ? 0 : -dy)) * k, dy * k]);
+}
+
+const sayilar = d => (Array.isArray(d) ? d.filter(n => Number.isFinite(n) && n >= 0 && n <= 100) : []);
+const gunKaydi = (nesne, cevir) => Object.fromEntries(
+  Object.entries(nesne && typeof nesne === 'object' && !Array.isArray(nesne) ? nesne : {})
+    .filter(([g]) => /^(?:0|-?[1-9]\d*)$/.test(g))
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .slice(-120)
+    .flatMap(([g, v]) => { const y = cevir(v); return y ? [[g, y]] : []; })
+);
+/** Bozuk ya da eski kaydı temizler; 24 Aralık 2026 öncesi eksi gün anahtarları da korunur. */
+function kayitDenetle(d) {
+  return {
+    dil: d.dil === 'tr' || d.dil === 'en' ? d.dil : '',
+    sessiz: d.sessiz === true,
+    seri: Number.isInteger(d.seri?.son) && Number.isInteger(d.seri?.boy) ? d.seri : null,
+    rekor: Number.isInteger(d.rekor) && d.rekor > 0 ? d.rekor : 0,
+    hak: Number.isInteger(d.hak?.gun) && Number.isInteger(d.hak?.n) ? { gun: d.hak.gun, n: sinirla(d.hak.n, 0, 3) } : null,
+    gunler: gunKaydi(d.gunler, p => { const i = Array.isArray(p) ? p.findIndex(n => sayilar([n]).length === 0) : 0; return (p ?? []).slice(0, i < 0 ? 5 : Math.min(i, 5)); }), // bozuk puanda kesilir, sonrakiler yanlış soruya kaymaz
+    gunHatalari: gunKaydi(d.gunHatalari, h => (Array.isArray(h) ? h.slice(0, 5).map(n => (Number.isFinite(n) && n >= 0 ? n : null)) : null)),
+    gecmis: Object.fromEntries(Object.keys(TURLER).map(t => [t, sayilar(d.gecmis?.[t]).slice(-20)]).filter(([, p]) => p.length)),
+  };
+}
+
+return { nokta, boyCizimOrani, kapEn, dolulukOrani, TURLER, GRUPLAR, grupTurleri, soruKur, puanla, hataBirimi, olc, cizgiGorunumu, olcuNoktasi, gunluk, izin, ustaSoru, tusla, kayitDenetle };
+})();
+const M2_cizim_js = (() => {
+// Terzi masası çizimi: çuha, tebeşir, iğne, düğme, makara ve sonucu gösteren mezura.
+const { rast, sinirla } = M0_cekirdek_js;
+const { boyCizimOrani, dolulukOrani, kapEn, nokta } = M1_olcu_js;
+
+const DER = Math.PI / 180, renk = ad => getComputedStyle(document.documentElement).getPropertyValue('--' + ad).trim();
+const doku = (boy, f) => { const t = document.createElement('canvas'); t.width = t.height = boy; f(t.getContext('2d'), boy); return t; };
+let R, cuha, tebesir;
+function hazirla() {
+  R = Object.fromEntries(['zemin', 'koyu', 'tebesir', 'soluk', 'pembe', 'mezura', 'murekkep', 'igne'].map(a => [a, renk(a)])); R.yazi = renk('baslik'); const r = rast('cuha');
+  cuha = doku(256, (g, b) => { g.fillStyle = R.zemin; g.fillRect(0, 0, b, b); for (let i = 0; i < 7000; i++) { const x = r() * b, y = r() * b, f = r() * 6.283, u = 1 + r() * 4; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.085)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(f) * u, y + Math.sin(f) * u); g.stroke(); } });
+  tebesir = Object.fromEntries(['tebesir', 'pembe'].map(a => [a, doku(128, (g, b) => { g.fillStyle = R[a]; g.fillRect(0, 0, b, b); const v = g.getImageData(0, 0, b, b); for (let i = 3; i < v.data.length; i += 4) v.data[i] = r() < 0.16 ? 40 : 170 + r() * 85; g.putImageData(v, 0, 0); })]));
+}
+function zemin(g, en, boy) {
+  if (!R) hazirla(); g.fillStyle = g.createPattern(cuha, 'repeat'); g.fillRect(0, 0, en, boy);
+  const k = g.createRadialGradient(en / 2, boy * 0.42, Math.min(en, boy) * 0.3, en / 2, boy / 2, Math.hypot(en, boy) * 0.62); k.addColorStop(0, 'rgba(0,0,0,0)'); k.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = k; g.fillRect(0, 0, en, boy);
+}
+const yolCiz = (g, n) => { g.beginPath(); n.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); };
+function cizgi(g, n, { r = 'tebesir', en = 5, kesik } = {}) { g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; if (kesik) g.setLineDash(kesik); yolCiz(g, n); g.strokeStyle = g.createPattern(tebesir[r], 'repeat'); g.lineWidth = Math.max(4, en); g.stroke(); g.globalAlpha *= 0.45; g.strokeStyle = R[r]; g.lineWidth = en * 0.45; g.stroke(); g.restore(); }
+const yay = (x, y, r, a, b, adet = 72) => Array.from({ length: adet + 1 }, (_, i) => { const f = (a + (b - a) * i / adet) * DER; return [x + Math.cos(f) * r, y + Math.sin(f) * r]; });
+function igne(g, x, y, { r = R.igne, b = 1 } = {}) {
+  const hx = x + 11 * b, hy = y - 30 * b; g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3 * b; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 22 * b, y - 16 * b); g.stroke();
+  g.strokeStyle = '#dfe6e6'; g.lineWidth = 2.4 * b; g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.stroke(); g.fillStyle = R.murekkep; g.beginPath(); g.arc(x, y, 1.8 * b, 0, 7); g.fill();
+  const p = g.createRadialGradient(hx - 3 * b, hy - 4 * b, 1, hx, hy, 10 * b); p.addColorStop(0, '#fff'); p.addColorStop(0.25, r); p.addColorStop(1, '#7c1416'); g.fillStyle = p; g.beginPath(); g.arc(hx, hy, 9 * b, 0, 7); g.fill(); g.restore();
+}
+/** Mezura: yer(u) → [x, y, yön]; u birimdir. Bir kenarı yer()'in üstünde durur, gövdesi yan tarafa uzanır. */
+function mezura(g, yer, bas, son, { en = 24, yan = 1, sayi = 10, adim = 1, yazi = true } = {}) {
+  if (son <= bas) return; const n = Math.max(2, Math.ceil((son - bas) / Math.max(adim, 1))), orta = [], ic = [], dis = [];
+  for (let i = 0; i <= n; i++) { const [x, y, f] = yer(bas + (son - bas) * i / n), dx = -Math.sin(f) * yan, dy = Math.cos(f) * yan; orta.push([x + dx * en / 2, y + dy * en / 2]); ic.push([x, y]); dis.push([x + dx * en, y + dy * en]); }
+  g.save(); g.lineCap = 'butt'; g.lineJoin = 'round'; g.translate(2, 4); yolCiz(g, orta); g.strokeStyle = 'rgba(0,0,0,.32)'; g.lineWidth = en; g.stroke(); g.translate(-2, -4); yolCiz(g, orta); g.strokeStyle = R.mezura; g.stroke();
+  g.strokeStyle = 'rgba(120,84,0,.5)'; g.lineWidth = 1; for (const k of [ic, dis]) { yolCiz(g, k); g.stroke(); }
+  g.strokeStyle = g.fillStyle = R.murekkep; g.font = `700 ${Math.round(en * 0.44)}px ${R.yazi}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let u = Math.ceil(bas / adim) * adim; u <= son + 1e-6; u += adim) { const [x, y, f] = yer(u), dx = -Math.sin(f) * yan, dy = Math.cos(f) * yan, bes = Math.abs(u / (sayi / 2) - Math.round(u / (sayi / 2))) < 1e-6, on = Math.abs(u / sayi - Math.round(u / sayi)) < 1e-6, k = en * (on ? 0.42 : bes ? 0.32 : 0.2);
+    g.lineWidth = on ? 1.8 : 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * k, y + dy * k); g.stroke();
+    if (on && yazi && u > bas + sayi * 0.3 && u < son - sayi * 0.3) { g.save(); g.translate(x + dx * en * 0.7, y + dy * en * 0.7); let a = f % (2 * Math.PI); if (Math.cos(a) < -0.01) a += Math.PI; g.rotate(a); g.fillText(String(Math.round(u)), 0, 1); g.restore(); } }
+  g.restore();
+}
+const duz = (a, b, boy = 100) => { const f = Math.atan2(b[1] - a[1], b[0] - a[0]); return u => [a[0] + (b[0] - a[0]) * u / boy, a[1] + (b[1] - a[1]) * u / boy, f]; };
+const sik = px => (px > 5 ? 1 : px > 2.4 ? 2 : 5); // birim başına piksele göre çentik sıklığı
+function etiket(g, x, y, yazi, { boy = 18, sol, en } = {}) { g.save(); g.font = `700 ${boy}px ${R.yazi}`; const w = g.measureText(yazi).width + 16, h = boy + 14; let X = sol ? x : x - w / 2; if (en) X = sinirla(X, 8, en - w - 8); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X + 2, y - h / 2 + 3, w, h); g.fillStyle = R.tebesir; g.fillRect(X, y - h / 2, w, h); g.strokeStyle = R.igne; g.lineWidth = 1.5; g.strokeRect(X + 3, y - h / 2 + 3, w - 6, h - 6); g.fillStyle = R.murekkep; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(yazi, X + w / 2, y + 1); g.restore(); }
+function buyuk(g, x, y, yazi, boy, r = R.tebesir) { g.save(); g.font = `700 ${boy}px ${R.yazi}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = r; g.fillText(yazi, x, y); g.restore(); }
+const DUGME = ['#f4f1e3', '#e9695c', '#8fc7e8', '#f2b84b'];
+function dugme(g, x, y, r, t, f) { g.save(); g.translate(x, y); g.rotate(f); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1.5, 2.5, r, 0, 7); g.fill(); g.fillStyle = DUGME[t]; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(0, 0, r * 0.68, 0, 7); g.stroke(); g.fillStyle = 'rgba(0,0,0,.6)'; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.arc(a * r * 0.24, b * r * 0.24, r * 0.12, 0, 7); g.fill(); } g.restore(); }
+function makara(g, x, y, r, f) { g.save(); g.translate(x, y); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(2, r * 0.98, r, r * 0.22, 0, 0, 7); g.fill(); g.rotate(f); g.fillStyle = '#c98d54'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = R.igne; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.5; for (let i = 1; i < 5; i++) { g.beginPath(); g.arc(0, 0, r * (0.8 - i * 0.12), 0, 7); g.stroke(); } g.fillStyle = '#8a5a30'; g.beginPath(); g.arc(0, 0, r * 0.24, 0, 7); g.fill(); g.strokeStyle = R.tebesir; g.lineWidth = 2; g.beginPath(); g.moveTo(r * 0.3, 0); g.lineTo(r * 0.76, 0); g.stroke(); g.restore(); }
+
+/** Bir ölçüyü çizer. d: { evre, o: sonuç açılışı 0-1, gecen, yaz(n) } ; kutu: { x, y, b } */
+function ciz(g, kutu, { tur, s, c }, d) {
+  const k = kutu.b / 100, P = ([x, y]) => [kutu.x + x * k, kutu.y + y * k], son = d.evre === 'sonuc', ac = son ? sinirla(d.o / 0.65, 0, 1) : 0, isaret = son ? sinirla((d.o - 0.6) / 0.4, 0, 1) : 0, en = sinirla(kutu.b * 0.066, 20, 34), kal = sinirla(kutu.b * 0.013, 4, 7), ib = sinirla(kutu.b / 380, 0.9, 1.5);
+  const hedefli = f => { g.save(); g.globalAlpha = isaret; f(); g.restore(); };
+  if (tur === 'orta' || tur === 'oran') {
+    const a = P(s.a), b = P(s.b), px = Math.hypot(b[0] - a[0], b[1] - a[1]) / 100, f = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(f), ny = Math.cos(f), t = P(nokta(s, c.t)), h = P(nokta(s, s.p)), yan = ny > 0 || (Math.abs(ny) < 1e-9 && nx > 0) ? 1 : -1;
+    cizgi(g, [a, b], { en: kal }); for (const u of [a, b]) cizgi(g, [[u[0] - nx * 9, u[1] - ny * 9], [u[0] + nx * 9, u[1] + ny * 9]], { en: kal }); if (tur === 'oran') { g.fillStyle = R.mezura; g.beginPath(); g.arc(a[0], a[1], kal * 1.9, 0, 7); g.fill(); }
+    if (son) { mezura(g, duz([a[0] + nx * yan * kal, a[1] + ny * yan * kal], [b[0] + nx * yan * kal, b[1] + ny * yan * kal]), 0, 100 * ac, { en, yan, adim: sik(px), sayi: px * 10 < 26 ? 20 : 10 }); hedefli(() => { cizgi(g, [h, t], { r: 'pembe', en: kal * 1.3 }); g.strokeStyle = R.tebesir; g.lineWidth = 4; g.beginPath(); g.moveTo(h[0] - nx * yan * 16, h[1] - ny * yan * 16); g.lineTo(h[0] + nx * yan * (en + 10), h[1] + ny * yan * (en + 10)); g.stroke(); }); }
+    igne(g, ...t, { b: ib }); return;
+  }
+  if (tur === 'merkez') {
+    const o = P([s.x, s.y]), r = s.R * k, t = P([c.x, c.y]); cizgi(g, yay(...o, r, s.acik, s.acik + 296), { en: kal });
+    if (son) { mezura(g, duz([o[0] - r, o[1] + kal], [o[0] + r, o[1] + kal]), 0, 100 * ac, { en, adim: sik(r * 0.02), sayi: r * 0.2 < 26 ? 20 : 10 }); hedefli(() => { cizgi(g, [o, t], { r: 'pembe', en: kal }); g.strokeStyle = R.tebesir; g.lineWidth = 4; g.beginPath(); g.moveTo(o[0], o[1] - 14); g.lineTo(o[0], o[1] + en + 10); g.moveTo(o[0] - 12, o[1]); g.lineTo(o[0] + 12, o[1]); g.stroke(); }); }
+    igne(g, ...t, { b: ib }); return;
+  }
+  if (tur === 'kesisme') {
+    const p = P(s.p), t = P([c.x, c.y]); for (const [a, b] of s.k) {
+      const yon = b.map((x, i) => x - a[i]);
+      const uzatma = Math.min(...yon.map((d, i) => d === 0 ? Infinity : ((d > 0 ? 96 : 4) - b[i]) / d));
+      cizgi(g, [P(a), P(b.map((x, i) => x + yon[i] * uzatma))], { en: kal });
+      if (son) { const A = P(a); cizgi(g, [A, A.map((x, i) => x + (p[i] - x) * ac)], { r: 'pembe', en: kal }); }
+    }
+    if (son) hedefli(() => { cizgi(g, [p, t], { r: 'pembe', en: kal }); g.strokeStyle = R.mezura; g.lineWidth = 4; g.beginPath(); g.arc(...p, 11, 0, 7); g.stroke(); }); igne(g, ...t, { b: ib }); return;
+  }
+  if (tur === 'aci' || tur === 'dik') {
+    const o = P(s.o), yon = a => { const m = (s.taban + s.yon * a) * DER; return [Math.cos(m), -Math.sin(m)]; }, u = (a, L) => { const [x, y] = yon(a); return [o[0] + x * L * k, o[1] + y * L * k]; };
+    if (son) { const r = 27 * k; mezura(g, a => { const [x, y] = yon(a); return [o[0] + x * r, o[1] + y * r, Math.atan2(y, x) - s.yon * Math.PI / 2]; }, 0, 180 * ac, { en, yan: s.yon, adim: 5, sayi: 30 }); }
+    cizgi(g, [o, u(0, 48)], { en: kal }); if (son) hedefli(() => { g.fillStyle = R.pembe; g.globalAlpha = isaret * 0.4; g.beginPath(); g.moveTo(...o); for (let i = 0; i <= 12; i++) g.lineTo(...u(s.hedef + (c.a - s.hedef) * i / 12, 48)); g.fill(); g.globalAlpha = isaret; cizgi(g, [o, u(s.hedef, 48)], { en: kal }); });
+    cizgi(g, [o, u(c.a, 48)], { r: 'pembe', en: kal * 1.2 }); const uc = u(c.a, 48); g.fillStyle = R.pembe; g.beginPath(); g.arc(...uc, kal * 2.2, 0, 7); g.fill(); g.fillStyle = R.tebesir; g.beginPath(); g.arc(...o, kal * 1.3, 0, 7); g.fill(); return;
+  }
+  if (tur === 'boy' || tur === 'hafiza') {
+    const oran = boyCizimOrani(tur), L = s.L * oran, by = 89, bx = 5;
+    const f = tur === 'boy' ? 0 : s.f * DER, m = [50, 44];
+    const A = tur === 'boy' ? P([14, 86 - L]) : P([m[0] - Math.cos(f) * L / 2, m[1] - Math.sin(f) * L / 2]);
+    const B = tur === 'boy' ? P([14, 86]) : P([m[0] + Math.cos(f) * L / 2, m[1] + Math.sin(f) * L / 2]);
+    const gor = tur === 'boy' || d.evre === 'goster' || son, uclu = (a, b, r) => { const q = Math.atan2(b[1] - a[1], b[0] - a[0]), x = -Math.sin(q) * 9, y = Math.cos(q) * 9; cizgi(g, [a, b], { r, en: kal }); for (const u of [a, b]) cizgi(g, [[u[0] - x, u[1] - y], [u[0] + x, u[1] + y]], { r, en: kal }); }, a = P([bx, by]), b = P([bx + c.L * oran, by]);
+    if (gor) uclu(A, B);
+    if (tur === 'boy' || d.evre === 'oyna' || son) {
+      g.fillStyle = R.koyu;
+      g.fillRect(a[0], a[1] - kal * 2, 90 * k, kal * 4);
+      uclu(a, b, 'pembe');
+      if (!son) cizgi(g, [[b[0], b[1] - 24], [b[0], b[1] + 14]], { en: 4, kesik: [4, 8] });
+    }
+    if (son) { const px = L * k / 100, sec = { en, adim: sik(px), sayi: px * 10 < 26 ? 20 : 10 }; mezura(g, duz(tur === 'boy' ? B : A, tur === 'boy' ? A : B), 0, 100 * ac, { ...sec, yan: 1 }); mezura(g, duz([a[0], a[1] - kal], [b[0], b[1] - kal], c.L / s.L * 100), 0, c.L / s.L * 100 * ac, { ...sec, yan: -1 }); } return;
+  }
+  if (tur === 'alan') {
+    const o = P([26, 50]), q = P([73, 50]), r = s.R * k, h = c.L * k / 2; cizgi(g, yay(...o, r, 0, 360), { en: kal }); cizgi(g, [[q[0] - h, q[1] - h], [q[0] + h, q[1] - h], [q[0] + h, q[1] + h], [q[0] - h, q[1] + h], [q[0] - h, q[1] - h]], { r: 'pembe', en: kal });
+    if (!son) { g.fillStyle = R.pembe; g.beginPath(); g.arc(q[0] + h, q[1], kal * 2.4, 0, 7); g.fill(); } else hedefli(() => { const e = Math.sqrt(Math.PI) * s.R * k / 2; cizgi(g, [[q[0] - e, q[1] - e], [q[0] + e, q[1] - e], [q[0] + e, q[1] + e], [q[0] - e, q[1] + e], [q[0] - e, q[1] - e]], { en: kal }); buyuk(g, ...o, '100', kutu.b * 0.07); buyuk(g, ...q, String(Math.round(c.L * c.L / (Math.PI * s.R * s.R) * 100)), Math.min(kutu.b * 0.07, h), R.pembe); }); return;
+  }
+  if (tur === 'dolu') {
+    const Y = t => 90 - t * 80, kenar = (a, b, yan) => Array.from({ length: 25 }, (_, i) => { const t = a + (b - a) * i / 24; return P([50 + yan * kapEn(s, t), Y(t)]); }); const dolgu = [...kenar(0, c.h, -1), ...kenar(c.h, 0, 1)];
+    g.save(); yolCiz(g, dolgu); g.closePath(); g.clip(); g.globalAlpha = 0.5; const ust = P([0, Y(c.h)])[1]; for (let x = kutu.x - kutu.b; x < kutu.x + kutu.b; x += 9) { g.strokeStyle = R.pembe; g.lineWidth = 4; g.beginPath(); g.moveTo(x, kutu.y + kutu.b); g.lineTo(x + kutu.b, kutu.y); g.stroke(); } g.restore();
+    cizgi(g, [...kenar(1, 0, -1), ...kenar(0, 1, 1)], { en: kal }); const e = kapEn(s, c.h); cizgi(g, [[P([50 - e, 0])[0], ust], [P([50 + e, 0])[0], ust]], { r: 'pembe', en: kal }); g.fillStyle = R.pembe; g.beginPath(); g.arc(P([50 + e, 0])[0], ust, kal * 2.4, 0, 7); g.fill();
+    if (son) hedefli(() => { const w = kapEn(s, d.tam.h) + 5, y = Y(d.tam.h); cizgi(g, [P([50 - w, y]), P([50 + w, y])], { en: kal }); etiket(g, P([50, 0])[0], P([0, 97])[1], d.yaz(dolulukOrani(s, c.h) * 100) + ' / ' + d.yaz(s.p * 100), { boy: 17 }); }); return;
+  }
+  if (tur === 'say') {
+    if (d.evre === 'goster' || son) for (const [x, y, t, f] of s.y) dugme(g, ...P([x, y]), 3.7 * k, t, f);
+    if (d.evre === 'oyna') { const y = P([0, 62])[1], birim = 1.5 * k * 1; g.save(); g.beginPath(); g.rect(kutu.x, y - 40, kutu.b, 120); g.clip(); const o = kutu.x + kutu.b / 2; mezura(g, u => [o + (u - c.n - c.kalan) * birim * 4, y, 0], Math.max(0, c.n - 16), Math.min(100, c.n + 16), { en: en * 1.6, adim: 1, sayi: 5 }); g.restore(); buyuk(g, o, P([0, 36])[1], String(c.n), kutu.b * 0.26); g.fillStyle = R.igne; g.beginPath(); g.moveTo(o - 10, y - 18); g.lineTo(o + 10, y - 18); g.lineTo(o, y - 2); g.fill(); }
+    if (son) hedefli(() => etiket(g, ...P([50, 50]), String(s.n), { boy: Math.round(kutu.b * 0.12) })); return;
+  }
+  if (tur === 'sure') {
+    const o = P([50, son ? 38 : 50]), r = (son ? 20 : 30) * k; if (d.evre === 'tutuyor') { g.save(); g.globalAlpha = 0.28; g.fillStyle = R.pembe; g.beginPath(); g.arc(...o, r, 0, 7); g.fill(); g.restore(); } cizgi(g, yay(...o, r, 0, 360), { en: kal, r: d.evre === 'tutuyor' ? 'pembe' : 'tebesir' }); buyuk(g, ...o, String(s.sn), r * 0.95);
+    if (son) { const cok = Math.max(s.sn, c.sn) * 1.12, a = P([6, 76]), b = P([94, 76]), y = duz(a, b, cok * 10); mezura(g, y, 0, cok * 10 * ac, { en, adim: 1, sayi: 10, yazi: false }); hedefli(() => { const h = y(s.sn * 10), t = y(c.sn * 10); g.strokeStyle = R.tebesir; g.lineWidth = 4; g.beginPath(); g.moveTo(h[0], h[1] - 14); g.lineTo(h[0], h[1] + en + 10); g.stroke(); igne(g, t[0], t[1], { b: ib }); }); } return;
+  }
+  if (tur === 'hareket') {
+    const y = 58, r = 7 * k, X = d.evre === 'hazir' ? 6 : c.x, m = P([X, y]), q = P([s.x, y - 7]); cizgi(g, [P([2, y + 7.6]), P([98, y + 7.6])], { en: kal }); if (son || X < s.ortu + 9) makara(g, m[0], m[1], r, X * 0.36);
+    const ort = son ? 1 - ac : 1; if (ort > 0) { const a = P([s.ortu, y - 12]), w = (100 - s.ortu) * k, h = 24 * k; g.save(); g.globalAlpha = ort; g.fillStyle = R.koyu; g.fillRect(a[0], a[1], w, h); g.strokeStyle = R.soluk; g.lineWidth = 4; g.strokeRect(a[0] + 5, a[1] + 5, w - 10, h - 10); g.restore(); }
+    if (son) hedefli(() => cizgi(g, [P([s.x, y - 14]), P([s.x, y + 14])], { en: kal })); igne(g, q[0], q[1] - 5 * k, { b: ib * 1.2 });
+  }
+}
+/** Açılış resmi: masaya atılmış mezura. o: 0-1 açılma. */
+function acilis(g, kutu, o) {
+  const { x, y, b } = kutu, yer = u => { const t = u / 100, px = x - b * 0.12 + t * b * 1.24, py = y + b * (0.5 + 0.26 * Math.sin(t * 5.4 + 0.5) * (1 - t * 0.35)), t2 = t + 0.004, qx = x - b * 0.12 + t2 * b * 1.24, qy = y + b * (0.5 + 0.26 * Math.sin(t2 * 5.4 + 0.5) * (1 - t2 * 0.35)); return [px, py, Math.atan2(qy - py, qx - px)]; };
+  const n = p => [x + p[0] * b / 100, y + p[1] * b / 100]; cizgi(g, [n([10, 86]), n([88, 8])], { en: 5 }); cizgi(g, yay(...n([70, 74]), b * 0.17, 200, 496), { en: 5 }); cizgi(g, [n([4, 16]), n([34, 16])], { r: 'pembe', en: 5 });
+  mezura(g, yer, 0, 100 * o, { en: b * 0.11, adim: 1, sayi: 10 }); igne(g, ...n([49, 47]), { b: b / 300 }); igne(g, ...n([70, 74]), { b: b / 330 });
+}
+/** Paylaşılan resim, 1080x1350. */
+function kart(baslik, buyukYazi, satirlar, altYazi) {
+  const t = document.createElement('canvas'); t.width = 1080; t.height = 1350; const g = t.getContext('2d'); zemin(g, 1080, 1350); g.textBaseline = 'alphabetic'; g.fillStyle = R.tebesir; g.font = `700 64px ${R.yazi}`; g.fillText(baslik, 80, 150); g.font = `700 210px ${R.yazi}`; g.fillText(buyukYazi, 72, 390);
+  satirlar.forEach(([ad, puan], i) => { const y = 480 + i * 138, son = 80 + 920 * puan / 100; g.strokeStyle = R.soluk; g.lineWidth = 4; g.strokeRect(80, y, 920, 104); mezura(g, u => [80 + u * 9.2, y + 104, 0], 0, Math.max(1, puan), { en: 104, yan: -1, adim: 1, sayi: 10, yazi: false }); g.font = `700 40px ${R.yazi}`; const w = g.measureText(ad).width; g.fillStyle = R.koyu; g.fillRect(104, y + 14, w + 32, 60); g.fillStyle = R.tebesir; g.fillText(ad, 120, y + 58); const n = String(puan), nw = g.measureText(n).width; g.fillStyle = R.koyu; g.fillRect(1000 - nw - 48, y + 14, nw + 32, 60); g.fillStyle = R.mezura; g.fillText(n, 1000 - nw - 32, y + 58); igne(g, son, y + 100, { b: 1.8 }); });
+  g.fillStyle = R.soluk; g.font = `400 36px ${R.yazi}`; g.fillText(altYazi, 80, 1270); return t;
+}
+
+return { zemin, cizgi, igne, mezura, etiket, ciz, acilis, kart };
+})();
+const M3_soz_js = (() => {
+const y = (n, b = 1) => String(Math.round(n * 10 ** b) / 10 ** b).replace('.', ','), e = (n, b = 1) => String(Math.round(n * 10 ** b) / 10 ** b);
+const kesir = { '1/2': 'yarısı', '1/3': 'üçte biri', '2/3': 'üçte ikisi', '1/4': 'dörtte biri', '3/4': 'dörtte üçü', '2/5': 'beşte ikisi', '3/5': 'beşte üçü' };
+const frac = { '1/2': 'half', '1/3': 'one third', '2/3': 'two thirds', '1/4': 'one quarter', '3/4': 'three quarters', '2/5': 'two fifths', '3/5': 'three fifths' };
+const ek = s => kesir[s.pay + '/' + s.payda], fr = s => frac[s.pay + '/' + s.payda];
+const SOZLER = {
+  tr: {
+    ad: 'Göz Kararı', slogan: 'Cetvel yok. Bak, karar ver, sonra mezura konuşsun.', geri: 'Kapat', ses: 'Sesi kapat', sahne: 'Ölçü alanı. Ok tuşlarıyla da oynanır.', dilDegis: 'EN', dilAd: 'English',
+    basla: 'Bugünün beş ölçüsü', surdur: n => `Devam et, ${n} ölçü kaldı`, bugunku: n => `Bugünkü sonucum: ${n}`, usta: 'Usta sınavı', ustaRekor: n => `Usta sınavı, rekorun ${n}`, gozum: 'Puanlarım', seri: n => `${n} gündür üst üste ölçüyorsun.`, yarin: 'Yeni ölçüler yarın.',
+    olc: 'Ölç', goster: 'Göster', bak: 'Bak', tut: 'Basılı tut', tutuyor: 'Say, sonra bırak', baslat: 'Başlat', simdi: 'Şimdi', siradaki: 'Sıradaki', bitir: 'Sonucu gör', yeniden: 'Yeniden dene', gonder: 'Sonucu gönder', anaEkran: 'Başa dön', kapat: 'Kapat', sonra: 'Şimdi değil',
+    puan: n => `${n} puan`, izin: n => `En çok ${y(n)} şaşabilirsin.`, toplam: n => `${n} / 500`, sonYazi: d => `Göz Kararı, ${d}`, ustaBitti: n => (n ? `${n} ölçü dayandın` : 'Bu sefer olmadı'), ustaRekorYeni: 'Yeni rekorun bu.', ustaRekorEski: n => `Rekorun ${n}.`,
+    hata: (n, birim, basamak) => ({ derece: `${y(n, basamak)}°`, birim: `${y(n, basamak)} birim`, yuzdePuan: `${y(n, basamak)} yüzde puan`, yuzde: `%${y(n, basamak)}` })[birim],
+    tekrar: ad => `${ad} ölçüsünü bir daha dene`,
+    karsilastir: (ilk, simdi) => `İlk denemende ${ilk}, şimdi ${simdi}.`,
+    karsilastirPuan: (ilk, simdi) => `İlk denemende ${ilk} puan aldın, şimdi ${simdi} şaştın.`,
+    ilkOlcu: ad => `Yarın ilk ölçü ${ad}.`,
+    enIyi: 'En iyi ölçü', enKotu: 'En düşük puanlı ölçü',
+    paylas: (d, n, ad, hata) => `Göz Kararı, ${d}\n${n}/500 yaptım. En iyi ölçüm ${ad}${hata ? `, ${hata} şaştım` : ''}.\nAynı beş ölçüde beni geç.`,
+    paylasUsta: n => `Göz Kararı usta sınavında ${n} ölçü dayandım. Sen?`, indi: 'Resim indirildi.', kopyalandi: 'Yazı kopyalandı.', indiKopyalandi: 'Resim indirildi, yazı kopyalandı.', olmadi: 'Gönderilemedi. Bir daha dene.',
+    gozumOzet: 'Son ölçülerine göre puanların. Birine dokun, yalnız onu çalış.', gozumBos: 'Henüz ölçü almadın. Önce bugünün beş ölçüsünü yap.', yok: '', telefonaEkle: 'Telefona ekle', iphone: 'Safari\'de Paylaş düğmesine, sonra Ana Ekrana Ekle\'ye dokun.', android: 'Tarayıcı menüsünden Ana ekrana ekle\'yi seç.',
+    tamBaslik: 'Tam sürüm', tamYazi: 'Günün beş ölçüsü hep ücretsiz. Tam sürümde usta sınavı sınırsız, her ölçü türü tek tek çalışılır. Bir kez ödersin.', tamYaziSite: 'Günün beş ölçüsü hep ücretsiz. Sınırsız usta sınavı ve tek tek çalışma telefon uygulamasında olacak. Uygulama henüz çıkmadı.', tamAlSite: 'Uygulaması çıksın', tamOlmadiSite: 'Not ettim, teşekkürler.', tamAl: f => (f ? `Tam sürümü aç, ${f}` : 'Tam sürümü aç'), geriYukle: 'Satın aldıysam geri yükle', tamOlmadi: 'Satın alma tamamlanmadı. İnternetini denetleyip yeniden dene.', tamBekliyor: 'Onay bekleniyor. Onaylanınca kendiliğinden açılır.', tamYok: 'Bu hesapta satın alma bulunamadı.', ustaHak: 'Bugünkü üç usta sınavı hakkın bitti.',
+    t_orta: 'Orta', t_oran: 'Kesir', t_merkez: 'Merkez', t_kesisme: 'Kesişme', t_aci: 'Açı', t_dik: 'Dik açı', t_boy: 'Eşit boy', t_hafiza: 'Akılda tutma', t_alan: 'Eşit alan', t_dolu: 'Doluluk', t_say: 'Sayı', t_sure: 'Süre', t_hareket: 'Zamanlama',
+    s_orta: () => 'Çizginin tam ortasına iğneyi koy.', s_oran: s => `Noktalı uçtan çizginin ${ek(s)} nerede?`, s_merkez: () => 'Dairenin merkezine iğneyi koy.', s_kesisme: () => 'İki çizgi uzasa nerede kesişir?', s_aci: s => `Pembe çizgiyi ${s.hedef} dereceye getir.`, s_dik: () => 'Pembe çizgiyi beyaza tam dik getir.', s_boy: () => 'Pembe çizgiyi beyazla aynı boya getir.', s_hafiza: () => 'Çizginin boyunu aklında tut, sonra aynısını çek.', s_alan: () => 'Kareyi daireyle aynı alana getir.', s_dolu: s => `Kabın ${ek(s)} dolsun.`, s_say: () => 'Kaç düğme var? Kısa süre göreceksin.', s_sure: s => `Düğmeyi tam ${s.sn} saniye basılı tut.`, s_hareket: () => 'Makara iğnenin altına gelince dokun.',
+    a_orta: (s, c) => `Ortası 50, sen ${y(c.t * 100)} noktasındasın.`, a_oran: (s, c) => `Doğrusu ${y(s.p * 100)}, sen ${y(c.t * 100)} dedin.`, a_merkez: (s, c, h) => `Merkezden çapın yüzde ${y(h)} kadarı uzaktasın.`, a_kesisme: (s, c, h) => (h < 0.5 ? 'Tam kesişmenin üstündesin.' : `Kesişmeden ${y(h)} birim uzaktasın.`), a_aci: (s, c) => { const f = c.a - s.hedef; return Math.abs(f) < 0.05 ? `Hedef ${s.hedef} derece, tam tutturdun.` : `Hedef ${s.hedef} derece, sen ${y(Math.abs(f))} derece ${f > 0 ? 'fazla' : 'eksik'} açtın.`; }, a_dik: (s, c) => `90 yerine ${y(c.a)} derece.`,
+    a_boy: (s, c) => `100 yerine ${y(c.L / s.L * 100)} çektin.`, a_hafiza: (s, c) => `100 yerine ${y(c.L / s.L * 100)} çektin.`, a_alan: (s, c) => { const o = c.L * c.L / (Math.PI * s.R * s.R) * 100 - 100; return Math.abs(o) < 0.5 ? 'İki alan eşit.' : `Kare daireden yüzde ${y(Math.abs(o))} ${o > 0 ? 'büyük' : 'küçük'}.`; }, a_dolu: (s, c, h, d) => `Yüzde ${y(s.p * 100)} yerine ${y(d * 100)} doldurdun.`, a_say: (s, c) => `${s.n} düğme vardı, sen ${c.n} dedin.`, a_sure: (s, c) => `${s.sn} yerine ${y(c.sn, 2)} saniye tuttun.`, a_hareket: (s, c) => (Math.abs(c.x - s.x) < 0.5 ? 'Tam iğnenin altında.' : c.x < s.x ? `Erken dokundun, ${y(s.x - c.x)} birim kalmıştı.` : `Geç dokundun, ${y(c.x - s.x)} birim geçti.`),
+    d: ['Tam isabet', 'Çok yakın', 'Yakın', 'Kaydı', 'Uzak'],
+  },
+  en: {
+    ad: 'By Eye', slogan: 'No ruler. Look, decide, then let the tape speak.', geri: 'Close', ses: 'Mute', sahne: 'Measuring area. Arrow keys work too.', dilDegis: 'TR', dilAd: 'Türkçe',
+    basla: 'Today’s five measures', surdur: n => `Continue, ${n} to go`, bugunku: n => `Today’s result: ${n}`, usta: 'Master test', ustaRekor: n => `Master test, best ${n}`, gozum: 'My points', seri: n => `${n} days in a row.`, yarin: 'New measures tomorrow.',
+    olc: 'Measure', goster: 'Show', bak: 'Look', tut: 'Press and hold', tutuyor: 'Count, then let go', baslat: 'Start', simdi: 'Now', siradaki: 'Next', bitir: 'See result', yeniden: 'Try again', gonder: 'Send result', anaEkran: 'Back to start', kapat: 'Close', sonra: 'Not now',
+    puan: n => `${n} points`, izin: n => `You may be off by ${e(n)} at most.`, toplam: n => `${n} / 500`, sonYazi: d => `By Eye, ${d}`, ustaBitti: n => (n ? `You lasted ${n} measures` : 'Not this time'), ustaRekorYeni: 'That is your new best.', ustaRekorEski: n => `Your best is ${n}.`,
+    hata: (n, birim, basamak) => ({ derece: `${e(n, basamak)}°`, birim: `${e(n, basamak)} units`, yuzdePuan: `${e(n, basamak)} percentage points`, yuzde: `${e(n, basamak)}%` })[birim],
+    tekrar: ad => `Try ${ad} again`,
+    karsilastir: (ilk, simdi) => `Off by ${ilk} on your first try, ${simdi} this time.`,
+    karsilastirPuan: (ilk, simdi) => `You scored ${ilk} on your first try and were off by ${simdi} this time.`,
+    ilkOlcu: ad => `Tomorrow’s first measure is ${ad}.`,
+    enIyi: 'Best measure', enKotu: 'Lowest-scoring measure',
+    paylas: (d, n, ad, hata) => `By Eye, ${d}\nI scored ${n}/500. My best measure was ${ad}${hata ? `, off by ${hata}` : ''}.\nBeat me on the same five measures.`,
+    paylasUsta: n => `I lasted ${n} measures in the By Eye master test. You?`, indi: 'Picture saved.', kopyalandi: 'Text copied.', indiKopyalandi: 'Picture saved and text copied.', olmadi: 'Could not send. Try once more.',
+    gozumOzet: 'Points from your latest measures. Tap one to practise only that.', gozumBos: 'Nothing measured yet. Do today’s five first.', yok: '', telefonaEkle: 'Add to phone', iphone: 'In Safari tap Share, then Add to Home Screen.', android: 'Choose Add to Home screen in the browser menu.',
+    tamBaslik: 'Full version', tamYazi: 'The daily five stay free. The full version opens unlimited master tests and practice for each kind of measure. You pay once.', tamYaziSite: 'The daily five stay free. Unlimited master tests and practice for each measure will be in the phone app. It is not out yet.', tamAlSite: 'Make it an app', tamOlmadiSite: 'Noted, thank you.', tamAl: f => (f ? `Open full version, ${f}` : 'Open full version'), geriYukle: 'Restore my purchase', tamOlmadi: 'The purchase did not finish. Check your connection and try again.', tamBekliyor: 'Waiting for approval. It opens by itself once approved.', tamYok: 'No purchase found on this account.', ustaHak: 'You have used today’s three master tests.',
+    t_orta: 'Middle', t_oran: 'Fraction', t_merkez: 'Centre', t_kesisme: 'Crossing', t_aci: 'Angle', t_dik: 'Right angle', t_boy: 'Equal length', t_hafiza: 'From memory', t_alan: 'Equal area', t_dolu: 'Fill level', t_say: 'Count', t_sure: 'Time', t_hareket: 'Timing',
+    s_orta: () => 'Put the pin at the exact middle of the line.', s_oran: s => `Where is ${fr(s)} of the line, from the dotted end?`, s_merkez: () => 'Put the pin at the centre of the circle.', s_kesisme: () => 'Where would the two lines cross?', s_aci: s => `Turn the pink line to ${s.hedef} degrees.`, s_dik: () => 'Set the pink line square to the white one.', s_boy: () => 'Make the pink line as long as the white one.', s_hafiza: () => 'Remember the length, then draw the same.', s_alan: () => 'Give the square the same area as the circle.', s_dolu: s => `Fill ${fr(s)} of the vessel.`, s_say: () => 'How many buttons? You get a short look.', s_sure: s => `Hold the button for exactly ${s.sn} seconds.`, s_hareket: () => 'Tap when the spool is under the pin.',
+    a_orta: (s, c) => `The middle is 50, you are at ${e(c.t * 100)}.`, a_oran: (s, c) => `It is ${e(s.p * 100)}, you said ${e(c.t * 100)}.`, a_merkez: (s, c, h) => `Off centre by ${e(h)} percent of the width.`, a_kesisme: (s, c, h) => (h < 0.5 ? 'Right on the crossing.' : `${e(h)} units from the crossing.`), a_aci: (s, c) => { const f = c.a - s.hedef; return Math.abs(f) < 0.05 ? `Target ${s.hedef} degrees, spot on.` : `Target ${s.hedef} degrees, yours is ${e(Math.abs(f))} degrees too ${f > 0 ? 'wide' : 'narrow'}.`; }, a_dik: (s, c) => `${e(c.a)} degrees instead of 90.`,
+    a_boy: (s, c) => `You drew ${e(c.L / s.L * 100)} instead of 100.`, a_hafiza: (s, c) => `You drew ${e(c.L / s.L * 100)} instead of 100.`, a_alan: (s, c) => { const o = c.L * c.L / (Math.PI * s.R * s.R) * 100 - 100; return Math.abs(o) < 0.5 ? 'The areas are equal.' : `The square is ${e(Math.abs(o))} percent ${o > 0 ? 'bigger' : 'smaller'}.`; }, a_dolu: (s, c, h, d) => `You filled ${e(d * 100)} instead of ${e(s.p * 100)} percent.`, a_say: (s, c) => `There were ${s.n}, you said ${c.n}.`, a_sure: (s, c) => `${e(c.sn, 2)} seconds instead of ${s.sn}.`, a_hareket: (s, c) => (Math.abs(c.x - s.x) < 0.5 ? 'Right under the pin.' : c.x < s.x ? `Early, ${e(s.x - c.x)} units to go.` : `Late by ${e(c.x - s.x)} units.`),
+    d: ['Spot on', 'Very close', 'Close', 'Off', 'Far off'],
+  },
+};
+
+return { SOZLER };
+})();
+const M4_oyun_js = (() => {
+const { $, acikTut, adresim, azHareket, dilSec, dongu, gunNo, hazir, kayitAc, paylas, pencere, resimYap, satin, olay, sekmeAdi, seriIlerlet, sesKur, sinirla, telefonaEkleKur, titre, tuvalKur, yer } = M0_cekirdek_js;
+const { TURLER, cizgiGorunumu, dolulukOrani, gunluk, hataBirimi, izin, kayitDenetle, olc, olcuNoktasi, soruKur, tusla, ustaSoru } = M1_olcu_js;
+const cizim = M2_cizim_js;
+const { SOZLER } = M3_soz_js;
+
+const kayit = kayitAc('goz-karari', { dil: '', sessiz: false, seri: null, gunler: {}, gunHatalari: {}, rekor: 0, hak: null, gecmis: {} }, kayitDenetle), v = kayit.veri;
+let m = dilSec(SOZLER, v.dil); const ses = sesKur(() => v.sessiz), gun = () => gunNo();
+const tarih = (d = new Date()) => new Intl.DateTimeFormat(m.dil === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long' }).format(d);
+let ekran = 'ana', ekranNo = 0, mod = '', sorular = [], sira = 0, puanlar = [], q = null, evre = '', o = 0, zaman = 0, acilma = azHareket() ? 1 : 0, tohum = '', turlerim, tarama;
+let gunTarihi, tekrarDon, cizgi, sonucSesi = 0, paylasiyor = false, ilkSatin = null, ilkSatinBitti = satin.deneme, bekleyenUsta = null, satinSuruyor = false;
+const taramaDur = () => { if (!tarama) return; clearTimeout(tarama.z); tarama.dur(); tarama = null; };
+
+// ---- Çizim ----
+const tuval = tuvalKur($('bez'), () => ciz()), kutuAl = () => { const r = $('sahne').getBoundingClientRect(), b = Math.min(r.width, r.height, 860); return { x: r.left + (r.width - b) / 2, y: r.top + (r.height - b) / 2, b }; };
+const yaz = n => (m.dil === 'tr' ? '%' : '') + Math.round(n) + (m.dil === 'tr' ? '' : '%');
+function ciz() {
+  const { g, en, boy } = tuval ?? {}; if (!g) return; cizim.zemin(g, en, boy); const k = kutuAl(); if (k.b < 40) return;
+  if (ekran === 'ana') { g.save(); cizim.acilis(g, k, acilma < 1 ? 1 - (1 - acilma) ** 3 : 1); g.restore(); } else if (ekran === 'tur' && q) cizim.ciz(g, k, cizgi ? { ...q, s: cizgi } : q, { evre, o: azHareket() ? 1 : o, yaz, tam: TURLER[q.tur].tam(q.s) });
+}
+const isler = dongu(s => {
+  if (ekran === 'ana') { acilma = Math.min(1, acilma + s / 1.1); ciz(); return acilma < 1; }
+  zaman += s; const T = q && TURLER[q.tur];
+  if (evre === 'goster' && zaman >= T.goster) { evre = 'oyna'; duzenle(); }
+  if (evre === 'kosuyor') { q.c = { x: q.c.x + q.s.hiz * s }; if (q.c.x > q.s.x + 26) olcul(); }
+  if (evre === 'sonuc') { const once = Math.floor(o * 14); o = Math.min(1, o + s / 0.85); if (o < 0.65 && Math.floor(o * 14) !== once) ses.hisir(0.02, { f: 3600, guc: 0.09 }); }
+  ciz(); return evre === 'goster' || evre === 'kosuyor' || (evre === 'sonuc' && o < 1);
+});
+
+// ---- Ekranlar ----
+let yut = -1e9, parmakla = false; // basınca ölçen düğmede parmağın kalkışı bir de tıklama yollar; o tıklama yeni işi başlatmasın
+const dugme = (id, yazi, is) => { const d = $(id); d.hidden = !yazi; if (yazi) { d.textContent = yazi; d.onclick = () => { if (performance.now() - yut > 350) is?.(); }; } };
+function ekranKur(ad) {
+  ekranNo++; clearTimeout(sonucSesi); sonucSesi = 0; taramaDur(); ses.kes();
+  ekran = ad; document.body.dataset.ekran = ad; $('liste').hidden = ad !== 'son'; $('sahne').hidden = ad === 'son'; $('bir').disabled = $('iki').disabled = false;
+  $('yarin').textContent = '';
+  $('tekrar').hidden = true;
+}
+function sirayiYaz() { $('sira').replaceChildren(...(mod === 'gun' ? sorular.map((_, i) => Object.assign(document.createElement('li'), { className: i < puanlar.length ? 'dolu' : i === sira ? 'simdi' : '' })) : [])); $('sira').setAttribute('aria-label', mod === 'gun' ? `${Math.min(sira + 1, 5)} / 5` : ''); }
+/** Gece yarısı geçmiş ya da gün başka sekmede bitmiş olabilir; düğmeye basınca yeniden bakar. */
+const gunDugmesi = () => { const p = v.gunler[gun()] ?? []; if (p.length === 5) sonuc(p); else gunuBaslat(); };
+function ana() {
+  acikTut(false); ekranKur('ana'); isler.dur(); mod = ''; q = null; evre = ''; const p = v.gunler[gun()] ?? [], t = p.reduce((a, b) => a + b, 0); $('baslik').textContent = m('ad'); $('alt-yazi').textContent = m('slogan'); $('bilgi').textContent = p.length === 5 ? m('yarin') : v.seri?.boy > 1 && v.seri.son >= gun() - 1 ? m('seri', v.seri.boy) : '';
+  dugme('bir', p.length === 5 ? m('bugunku', t) : p.length ? m('surdur', 5 - p.length) : m('basla'), gunDugmesi); dugme('iki', v.rekor ? m('ustaRekor', v.rekor) : m('usta'), () => usta()); dugme('uc', m('gozum'), gozum);
+  $('dil').textContent = m('dilDegis'); $('dil').setAttribute('aria-label', m('dilAd')); $('dil').lang = m.dil === 'tr' ? 'en' : 'tr'; ciz(); isler.basla();
+}
+function gunuBaslat() {
+  mod = 'gun'; gunTarihi = new Date(); const g = gunNo(gunTarihi);
+  sorular = gunluk(g); puanlar = [...(v.gunler[g] ?? [])]; sira = puanlar.length; tur(sorular[sira]);
+}
+function usta(yalniz) {
+  if (!ilkSatinBitti && !satin.var('tam')) {
+    const ilk = !bekleyenUsta;
+    bekleyenUsta = { yalniz, kaynak: ekran };
+    if (ilk) ilkSatin.finally(() => { const b = bekleyenUsta; bekleyenUsta = null; if (b && ekran === b.kaynak && !document.querySelector('dialog[open]')) usta(b.yalniz); });
+    return;
+  }
+  if (!satin.var('tam')) { const h = v.hak?.gun === gun() ? v.hak.n : 0; if (yalniz || h >= 3) { tamAc(yalniz ? '' : m('ustaHak')); return; } kayit.yaz({ hak: { gun: gun(), n: h + 1 } }); }
+  mod = yalniz ? 'calis' : 'usta'; turlerim = yalniz ? [yalniz] : undefined; tohum = 'u' + Date.now() + Math.random(); sira = 0; puanlar = []; siradaki();
+}
+const siradaki = () => { if (mod === 'gun') tur(sorular[sira]); else tur(ustaSoru(tohum, sira, turlerim)); };
+function tur(soru) {
+  acikTut(false); once = null; parmakla = false; ekranKur('tur'); q = structuredClone(soru);
+  cizgi = q.tur === 'orta' || q.tur === 'oran' ? { ...q.s, ...cizgiGorunumu(q.s) } : null;
+  const T = TURLER[q.tur]; evre = T.goster || T.tut || T.kos ? 'hazir' : 'oyna'; o = 0; zaman = 0; $('baslik').textContent = m('s_' + q.tur, q.s); $('alt-yazi').textContent = mod === 'usta' ? m('izin', izin(q.tur, sira)) : ''; $('bilgi').textContent = ''; $('iki').hidden = $('uc').hidden = true; sirayiYaz(); duzenle(); ciz();
+}
+function duzenle() {
+  const T = TURLER[q.tur]; $('bir').disabled = evre === 'goster';
+  if (evre === 'oyna') dugme('bir', m('olc'), olcul); else if (evre === 'goster') dugme('bir', m('bak'), null); else if (evre === 'kosuyor') dugme('bir', m('simdi'), tikla); else if (evre === 'tutuyor') dugme('bir', m('tutuyor'), tikla);
+  else if (evre === 'hazir') dugme('bir', m(T.goster ? 'goster' : T.tut ? 'tut' : 'baslat'), T.goster ? () => { evre = 'goster'; zaman = 0; ses.ton(660, 0.08); duzenle(); isler.basla(); } : tikla);
+}
+function olcul() {
+  const s = olc(q), T = TURLER[q.tur]; evre = 'sonuc'; o = 0; olay('oynadi'); acikTut(false); taramaDur(); const iyi = [97, 85, 65, 40].findIndex(n => s.puan >= n), d = iyi < 0 ? 4 : iyi, gecti = s.hata <= izin(q.tur, sira);
+  $('baslik').textContent = `${m('d')[d]}, ${m('puan', s.puan)}`; $('alt-yazi').textContent = m('a_' + q.tur, q.s, q.c, s.hata, T.grup === 'boy' && q.tur === 'dolu' ? dolulukOrani(q.s, q.c.h) : 0); ses.hisir(0.05, { f: 2400, guc: 0.2 }); clearTimeout(sonucSesi); sonucSesi = setTimeout(() => { sonucSesi = 0; if (d < 2) { ses.ton(d ? 784 : 880, 0.24, { tur: 'triangle' }); ses.ton(d ? 988 : 1318, 0.4, { tur: 'triangle', gecikme: 0.11 }); titre(3); } else if (d === 4) ses.ton(196, 0.25, { tur: 'triangle', kay: 0.7 }); else ses.ton(523, 0.2, { tur: 'triangle' }); }, 560);
+  isler.basla();
+  if (mod === 'tekrar') { dugme('bir', m('bitir'), () => tekrarDon(s.hata)); return; }
+  const gecmis = { ...v.gecmis, [q.tur]: [...(v.gecmis[q.tur] ?? []), s.puan].slice(-20) };
+  if (mod === 'gun') {
+    const g = gunNo(gunTarihi); kayit.yaz(); const kayitli = v.gunler[g] ?? [];
+    if (kayitli.length > puanlar.length) puanlar = [...kayitli];
+    else {
+      const hatalar = Array.from({ length: puanlar.length }, (_, i) => v.gunHatalari[g]?.[i] ?? null);
+      hatalar.push(s.hata); puanlar.push(s.puan);
+      kayit.yaz({ gecmis, gunler: { ...v.gunler, [g]: puanlar }, gunHatalari: { ...v.gunHatalari, [g]: hatalar }, ...(puanlar.length === 5 && { seri: seriIlerlet(v.seri, g) }) });
+    }
+    const bitti = puanlar.length === 5; sira = puanlar.length; dugme('bir', m(bitti ? 'bitir' : 'siradaki'), () => { if (!bitti) { siradaki(); return; } sonuc(puanlar, gunTarihi); olay('bitirdi'); }); sirayiYaz();
+    return;
+  }
+  kayit.yaz({ gecmis });
+  if (mod === 'calis' || gecti) { sira++; dugme('bir', m('siradaki'), siradaki); if (mod === 'usta') $('bilgi').textContent = `${sira}`; }
+  else { olay('bitirdi'); const n = sira, yeni = n > v.rekor; if (yeni) kayit.yaz({ rekor: n }); $('bilgi').textContent = `${m('ustaBitti', n)}. ${yeni ? m('ustaRekorYeni') : v.rekor ? m('ustaRekorEski', v.rekor) : ''}`.trim(); dugme('bir', m('yeniden'), () => usta()); if (n) dugme('iki', m('gonder'), () => gonder({ metin: m('paylasUsta', n), dugme: $('iki') })); }
+}
+const hataYaz = (tur, hata, basamak = 1) => m('hata', hata, hataBirimi(tur), basamak);
+function sonuc(p, gununTarihi = new Date(), karsilastirma = '', ornekHatalar) {
+  ekranKur('son'); isler.dur(); mod = ''; q = null; evre = '';
+  const g = gunNo(gununTarihi), s = gunluk(g), hatalar = ornekHatalar ?? v.gunHatalari[g] ?? [];
+  const t = p.reduce((a, b) => a + b, 0), iyi = p.indexOf(Math.max(...p)), kotu = p.lastIndexOf(Math.min(...p));
+  const adlar = s.map(q => m('t_' + q.tur)), kucuk = ad => ad.toLocaleLowerCase(m.dil);
+  const yarinki = gunluk(g + 1)[0].tur, gunYazisi = tarih(gununTarihi);
+  $('baslik').textContent = m('toplam', t);
+  $('alt-yazi').textContent = m('sonYazi', gunYazisi);
+  $('yarin').textContent = m('ilkOlcu', kucuk(m('t_' + yarinki)));
+  $('bilgi').textContent = karsilastirma || (v.seri?.boy > 1 ? m('seri', v.seri.boy) : '');
+  $('liste').replaceChildren(...p.map((n, i) => {
+    const l = document.createElement('li');
+    if (i === iyi || i === kotu) {
+      l.className = i === iyi ? 'iyi' : 'kotu';
+      l.setAttribute('aria-label', `${m(i === iyi ? 'enIyi' : 'enKotu')}, ${adlar[i]}, ${m('puan', n)}`);
+    }
+    l.append(Object.assign(document.createElement('span'), { textContent: adlar[i] }),
+      Object.assign(document.createElement('b'), { textContent: n }));
+    return l;
+  }));
+  const enIyiHata = hatalar[iyi] == null ? '' : hataYaz(s[iyi].tur, hatalar[iyi]);
+  dugme('bir', m('gonder'), () => gonder({
+    metin: m('paylas', gunYazisi, t, kucuk(adlar[iyi]), enIyiHata),
+    resim: () => cizim.kart(m('ad'), String(t) + ' / 500', p.map((n, i) => [adlar[i], n]), gunYazisi),
+    dugme: $('bir'),
+  }));
+  dugme('tekrar', m('tekrar', adlar[kotu]), () => {
+    mod = 'tekrar';
+    tekrarDon = hata => {
+      const yaz = n => hataYaz(s[kotu].tur, n);
+      const mesaj = hata == null ? karsilastirma : hatalar[kotu] == null
+        ? m('karsilastirPuan', p[kotu], yaz(hata))
+        : m('karsilastir', yaz(hatalar[kotu]), yaz(hata));
+      sonuc(p, gununTarihi, mesaj, ornekHatalar);
+      $('tekrar').focus();
+    };
+    tur(s[kotu]);
+    $('bir').focus();
+  });
+  dugme('iki', m('usta'), () => usta()); dugme('uc', m('anaEkran'), ana); ciz();
+}
+async function gonder({ metin, resim, dugme: d }) {
+  if (paylasiyor) return;
+  paylasiyor = true;
+  if (d) d.disabled = true;
+  const no = ekranNo;
+  try {
+    const adres = adresim();
+    let durum = await paylas({ metin, adres, dosya: resim && await resimYap(resim(), 'goz-karari.png') });
+    if (durum === 'indi' && navigator.clipboard) {
+      try { await navigator.clipboard.writeText([metin, adres].filter(Boolean).join('\n')); durum = 'indiKopyalandi'; } catch { /* Resim zaten indi. */ }
+    }
+    if (ekranNo === no && ['indi', 'indiKopyalandi', 'kopyalandi', 'olmadi'].includes(durum)) $('bilgi').textContent = m(durum);
+    if (['paylasildi', 'indiKopyalandi'].includes(durum)) olay('yolladi');
+  } catch {
+    if (ekranNo === no) $('bilgi').textContent = m('olmadi');
+  } finally {
+    paylasiyor = false;
+    if (d && ekranNo === no) d.disabled = false;
+  }
+}
+function gozum() {
+  const t = Object.keys(TURLER), var_ = t.some(x => v.gecmis[x]); $('gozum-ozet').textContent = m(var_ ? 'gozumOzet' : 'gozumBos');
+  $('gozum-liste').replaceChildren(...t.map(x => { const p = v.gecmis[x], l = document.createElement('li'), d = document.createElement('button'); d.append(Object.assign(document.createElement('span'), { textContent: m('t_' + x) }), Object.assign(document.createElement('b'), { textContent: p ? Math.round(p.reduce((a, b) => a + b, 0) / p.length) : m('yok') })); d.onclick = () => { $('gozum').close(); usta(x); }; l.append(d); return l; })); pencere($('gozum')); $('gozum').scrollTop = 0;
+}
+async function tamAc(yazi = '') { $('tam-durum').textContent = yazi; $('tam-al').textContent = m('tamAl', ''); pencere($('tam')); const f = await satin.fiyat('tam'); if (f) $('tam-al').textContent = m('tamAl', f); }
+const satinKilitle = k => { satinSuruyor = k; $('tam-al').disabled = $('tam-geri').disabled = k; };
+$('tam-al').onclick = async () => {
+  if (satinSuruyor) return;
+  satinKilitle(true);
+  try {
+    if (!ilkSatinBitti) await ilkSatin;
+    if (satin.var('tam') || await satin.al('tam')) { $('tam').close(); ana(); }
+    else $('tam-durum').textContent = m(satin.bekleyen ? 'tamBekliyor' : 'tamOlmadi');
+  } finally { satinKilitle(false); }
+};
+$('tam-geri').onclick = async () => {
+  if (satinSuruyor) return;
+  satinKilitle(true);
+  try {
+    if (!ilkSatinBitti) await ilkSatin;
+    const oldu = satin.var('tam') ? true : await satin.yenile(true);
+    if (satin.var('tam')) { $('tam').close(); ana(); }
+    else $('tam-durum').textContent = m(oldu ? 'tamYok' : 'tamOlmadi');
+  } finally { satinKilitle(false); }
+};
+satin.degisince = () => { if (!satin.var('tam')) return; if ($('tam').open) $('tam').close(); if (ekran === 'ana') ana(); };
+for (const d of document.querySelectorAll('dialog')) { d.querySelector('.kapat').onclick = () => d.close(); d.onclick = x => { if (x.target === d) d.close(); }; }
+
+// ---- Parmak, düğme, klavye ----
+let once = null;
+$('sahne').addEventListener('pointerdown', x => { if (ekran !== 'tur') return; if (evre === 'kosuyor') { olcul(); return; } if (evre !== 'oyna' || once) return; once = { ...yer(x, $('bez')), id: x.pointerId }; $('sahne').setPointerCapture(x.pointerId); ses.uyandir(); });
+$('sahne').addEventListener('pointermove', x => {
+  if (once?.id !== x.pointerId || evre !== 'oyna') return;
+  const k = kutuAl(), simdi = yer(x, $('bez')), a = olcuNoktasi(k, [once.x, once.y], q.tur), p = olcuNoktasi(k, [simdi.x, simdi.y], q.tur);
+  const onceki = JSON.stringify(q.c); q.c = TURLER[q.tur].sur(cizgi ?? q.s, q.c, a, p);
+  const yol = Math.hypot(p[0] - a[0], p[1] - a[1]); once = { ...simdi, id: x.pointerId };
+  if (JSON.stringify(q.c) !== onceki) { if (q.tur === 'say') { if (q.c.n !== JSON.parse(onceki).n) { ses.ton(1400, 0.02, { guc: 0.05 }); titre(1); } } else { tarama ??= ses.surekli({ f: 2600, q: 0.7 }); tarama.ayar({ guc: sinirla(yol * 0.03, 0.01, 0.07) }); clearTimeout(tarama.z); tarama.z = setTimeout(() => tarama?.ayar({ guc: 0 }), 60); } ciz(); }
+});
+for (const t of ['pointerup', 'pointercancel']) $('sahne').addEventListener(t, x => { if (once?.id !== x.pointerId) return; once = null; taramaDur(); });
+// Basılı tutulan ölçü: dokunup bırakınca da çalışır, sonraki dokunuş durdurur (ekran okuyucu yalnız tıklama yollar).
+const KISA = 200; let basildi = 0; const tutBasla = () => { if (evre !== 'hazir' || !TURLER[q?.tur]?.tut) return; evre = 'tutuyor'; basildi = performance.now(); acikTut(true); titre(1); ses.ton(520, 0.06); duzenle(); ciz(); }, tutBitir = () => { if (evre !== 'tutuyor') return; yut = performance.now(); q.c = { sn: (performance.now() - basildi) / 1000 }; olcul(); };
+const tutBirak = () => { if (evre !== 'tutuyor') return; evre = 'hazir'; acikTut(false); duzenle(); ciz(); };
+const tikla = () => { if (parmakla) { parmakla = false; return; } if (!TURLER[q.tur].tut) kosBasla(); else if (evre === 'tutuyor') tutBitir(); else tutBasla(); };
+const kosBasla = () => { if (evre === 'hazir' && TURLER[q?.tur]?.kos) { evre = 'kosuyor'; q.c = { x: 6 }; duzenle(); isler.basla(); return true; } if (evre === 'kosuyor') { yut = performance.now(); olcul(); return true; } return false; };
+$('bir').addEventListener('pointerdown', x => {
+  ses.uyandir(); if (ekran !== 'tur') return; const T = TURLER[q.tur]; if (!(T.tut && (evre === 'hazir' || evre === 'tutuyor')) && !(T.kos && (evre === 'hazir' || evre === 'kosuyor'))) return;
+  x.preventDefault(); parmakla = true; $('bir').setPointerCapture(x.pointerId); if (!T.tut) kosBasla(); else if (evre === 'tutuyor') tutBitir(); else tutBasla(); if (evre === 'sonuc') yut = Infinity; // parmak kalkana dek tıklama sayılmaz
+});
+$('bir').addEventListener('pointerup', () => { if (evre === 'tutuyor' && performance.now() - basildi > KISA) tutBitir(); }); $('bir').addEventListener('pointercancel', tutBirak);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { if (yut === Infinity) yut = performance.now(); }, true); $('bir').addEventListener('contextmenu', x => x.preventDefault());
+addEventListener('keydown', x => {
+  if (ekran !== 'tur' || document.querySelector('dialog[open]')) return; const yon = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[x.key];
+  if (yon && evre === 'oyna') { x.preventDefault(); q.c = tusla(q, yon, x.shiftKey); ciz(); return; }
+  if (x.key === 'Escape') { geriDon(); return; } if (x.key !== 'Enter' && x.key !== ' ') return; if (document.activeElement?.tagName === 'BUTTON' && document.activeElement !== $('bir')) return; if (x.repeat) { x.preventDefault(); return; }
+  const T = TURLER[q.tur]; if (T.tut && (evre === 'hazir' || evre === 'tutuyor')) { x.preventDefault(); evre === 'tutuyor' ? tutBitir() : tutBasla(); } else if (T.kos && (evre === 'hazir' || evre === 'kosuyor')) { x.preventDefault(); kosBasla(); } else if (document.activeElement !== $('bir')) { x.preventDefault(); $('bir').click(); }
+});
+addEventListener('keyup', x => { if (x.key === 'Enter' || x.key === ' ') { if (evre === 'tutuyor') { x.preventDefault(); if (performance.now() - basildi > KISA) tutBitir(); } } });
+addEventListener('blur', tutBirak); // bildirim ya da arama gelirse ölçü yanmaz, baştan basılır
+function geriDon() { if (mod === 'tekrar') { acikTut(false); tekrarDon(); } else ana(); }
+$('geri').onclick = geriDon; $('ses').onclick = () => { kayit.yaz({ sessiz: !v.sessiz }); sesYaz(); if (v.sessiz) { taramaDur(); ses.kes(); } else ses.ton(660, 0.12); }; $('dil').onclick = () => { kayit.yaz({ dil: m.dil === 'tr' ? 'en' : 'tr' }); dilYaz(); ana(); };
+const sesYaz = () => $('ses').setAttribute('aria-pressed', v.sessiz), dilYaz = () => { m = dilSec(SOZLER, v.dil); m.uygula(); sekmeAdi(m, m('ad')); };
+new ResizeObserver(() => ciz()).observe($('sahne'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ekran === 'ana') ana(); });
+sesYaz(); dilYaz(); ana(); ilkSatin = satin.yenile().finally(() => { ilkSatinBitti = true; }); telefonaEkleKur({ dugme: $('ekle'), soz: $('ekle-yazi'), sozler: { iphone: m('iphone'), android: m('android') } }); hazir();
+
+// Ekran denemesinin kapısı
+window.dene = { tur(t, tohum = 'dene') { mod = 'calis'; turlerim = [t]; sira = 0; tur(soruKur(t, tohum)); }, olc(kay = 0.6) { const T = TURLER[q.tur], tam = T.tam(q.s); q.c = Object.fromEntries(Object.entries(tam).map(([k, n]) => [k, k === 'kalan' ? 0 : k === 'n' ? n - 4 : k === 't' || k === 'h' ? n + 0.02 * kay : n + (k === 'sn' ? 0.3 : 2) * kay])); olcul(); o = 1; isler.dur(); ciz(); }, evre(e) { evre = e; duzenle(); ciz(); }, sonuc(karsilastir = false) {
+  const p = [96, 81, 64, 100, 38], d = new Date(), s = gunluk(gunNo(d))[4];
+  const ilk = 1.4 * TURLER[s.tur].yari, simdi = ilk / 3;
+  sonuc(p, d, karsilastir ? m('karsilastir', hataYaz(s.tur, ilk), hataYaz(s.tur, simdi)) : '', [0.3, 1.5, 2.6, 0, ilk]);
+}, usta() { usta(); }, gozum, tamAc, get q() { return q; }, kart: () => cizim.kart(m('ad'), '379 / 500', [['Orta', 96], ['Açı', 81], ['Eşit alan', 64], ['Süre', 100], ['Kesişme', 38]], tarih()).toDataURL() };
+
+return {  };
+})();
+</script>
+</body>
+</html>

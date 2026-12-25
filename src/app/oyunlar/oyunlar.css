@@ -1,0 +1,16 @@
+/* Oyunlar sayfası: her kart ürünün kendi renginde, zemin resmin alt kenarından devam eder. Renkler src/data/oyunlar.ts içinden gelir. */
+.oyunlar-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.oyunlar-kart { display: grid; grid-template-rows: auto 1fr; height: 100%; overflow: hidden; border-radius: 16px; background: var(--zemin); color: var(--yazi); }
+.oyunlar-kart img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; }
+.oyunlar-govde { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: 8px; padding: 16px 24px 24px; }
+.oyunlar-govde h2 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; }
+.oyunlar-govde p { max-width: 52ch; font-size: 16px; line-height: 24px; }
+.oyunlar-ac { display: inline-grid; place-items: center; min-height: 48px; margin-top: 8px; padding: 0 24px; border-radius: 24px; background: var(--dugme); color: var(--dugme-yazi); font-size: 16px; font-weight: 600; }
+.oyunlar-not { max-width: 64ch; margin-top: 40px; color: #a5b1c2; font-size: 14px; line-height: 24px; }
+@media (min-width: 768px) { .oyunlar-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (hover: hover) and (pointer: fine) {
+  .oyunlar-kart img { transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+  .oyunlar-kart:hover img { transform: scale(1.03); }
+}
+.oyunlar-kart:active { transform: scale(.99); }
+@media (prefers-reduced-motion: reduce) { .oyunlar-kart img { transition: none; } .oyunlar-kart:hover img { transform: none; } }

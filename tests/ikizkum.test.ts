@@ -47,6 +47,20 @@ describe("İkiz Kum sayımı", () => {
     assert.ok(!JSON.stringify(calls[0].init).includes("203.0.113.7") && !JSON.stringify(calls[0].init).includes("Deneme"), "IP ve tarayıcı bilgisi gitmemeli");
   });
 
+  it("öbür uygulamaların yedi olayı kendi adıyla geçer, listede olmayan geçmez", async () => {
+    const kural = /^[a-z]+(-[a-z0-9]+)?$/; // supabase/migrations/002_ikizkum_sayim.sql içindeki denetim: bu kalıp ve en çok 20 harf
+    for (const ad of ["mekik", "geceyarisi", "gozkarari", "baklava", "kurakutusu", "hepsisicak"]) {
+      const olaylar = ["acti", "oynadi", "bitirdi", "dondu", "yolladi", "linkle", "istedi"].map((olay) => `${ad}-${olay}`);
+      calls = [];
+      assert.equal((await send(olaylar)).status, 204);
+      assert.deepEqual(JSON.parse(String(calls[0].init.body)), { olaylar });
+      for (const olay of olaylar) assert.ok(kural.test(olay) && olay.length <= 20, olay);
+    }
+    calls = [];
+    for (const olay of ["mekik-gecti-1", "mekik-deneme", "torna-acti", "mekik", "mekik-", "-istedi", "istedi", "bitirdi", "mekik-istedi "]) assert.equal((await send([olay])).status, 400, olay);
+    assert.equal(calls.length, 0);
+  });
+
   it("başka siteden, kaynağı belirsiz ya da bozuk istek sayılmaz", async () => {
     assert.equal((await send(["oynadi"], { origin: "https://baska.example" })).status, 403);
     assert.equal((await handleCount(new Request("https://www.emirr.com.tr/api/ikizkum", { method: "POST", body: '["oynadi"]' }))).status, 403);

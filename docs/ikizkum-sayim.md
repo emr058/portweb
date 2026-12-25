@@ -29,6 +29,37 @@ Supabase > Table Editor > `ikizkum_ozet`. Her satırda toplam, bugün ve son 7 g
 | `linkle` | Arkadaş linkiyle gelen bölümde hamle yapılınca |
 | `gecti-1` … `gecti-30` | O bölüme kadar hepsi bitince |
 
+## Öbür oyunlar ve araçlar
+
+Mekik, Gece Yarısı, Göz Kararı, Baklava, Kura Kutusu ve Hepsi Sıcak aynı uca ve tabloya yazar, olayın başında adları olur: `mekik-oynadi`, `kurakutusu-istedi` gibi. `ikizkum_ozet` bunları göstermez.
+
+| Olay | Ne zaman |
+|---|---|
+| `acti`, `dondu`, `yolladi`, `linkle` | Yukarıdaki gibi |
+| `oynadi` | Kullanan ilk işini yapınca. Örnek sofraya bakmak ya da linki açmak sayılmaz |
+| `bitirdi` | Bölüm, tepsi, ölçüm, kura ya da sofra ilk kez tamamlanınca |
+| `istedi` | "Uygulaması çıksın mı?" sorusuna Çıksın deyince |
+
+Supabase > SQL Editor'de çalışan ve hiçbir şeyi değiştirmeyen sıralama sorgusu:
+
+```sql
+select split_part(olay, '-', 1) as urun,
+  sum(adet) filter (where olay like '%-acti') as acan,
+  sum(adet) filter (where olay like '%-oynadi') as oynayan,
+  sum(adet) filter (where olay like '%-bitirdi') as bitiren,
+  sum(adet) filter (where olay like '%-dondu') as donen,
+  sum(adet) filter (where olay like '%-yolladi') as yollayan,
+  sum(adet) filter (where olay like '%-linkle') as linkle_gelen,
+  sum(adet) filter (where olay like '%-istedi') as isteyen,
+  round(100.0 * sum(adet) filter (where olay like '%-istedi') / nullif(sum(adet) filter (where olay like '%-oynadi'), 0)) as yuz_oyuncuda_isteyen
+from public.ikizkum_sayim
+where split_part(olay, '-', 1) in ('mekik', 'geceyarisi', 'gozkarari', 'baklava', 'kurakutusu', 'hepsisicak')
+group by 1
+order by yuz_oyuncuda_isteyen desc nulls last, oynayan desc;
+```
+
+Oynayan sayısı elliden azsa oran birkaç kişiyle değişir, sıralama kesin sayılmaz.
+
 ## Ne saklanır, ne saklanmaz
 
 - Saklanan: gün, olay adı, adet.
@@ -46,6 +77,6 @@ Supabase > Table Editor > `ikizkum_ozet`. Her satırda toplam, bugün ve son 7 g
 
 ## Değişiklik yapınca
 
-- Oyunun sayfaları `public/ikizkum/` altında hazır durur, elle düzenlenmez.
+- Oyunların sayfaları `public/<ad>/` altında hazır durur, elle düzenlenmez. Yeni ürünün listesi `src/data/oyunlar.ts`, yönlendirmesi `next.config.ts` içindedir.
 - Olay eklerken üç yer birlikte değişir: oyun, `src/lib/ikizkum-sayim.ts` içindeki liste ve özet görünümü.
 - `npm test` ucu dener. `PGLITE_FROM=… node supabase/tests/ikizkum.mjs` veritabanı dosyasını gerçek PostgreSQL motorunda dener.

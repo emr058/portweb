@@ -92,10 +92,13 @@
 .world-live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5ee39b; box-shadow: 0 0 0 0 #5ee39b88; animation: world-pulse 2s ease-out infinite; margin-right: 6px; vertical-align: middle; }
 @keyframes world-pulse { 0% { box-shadow: 0 0 0 0 #5ee39b88; } 70%, 100% { box-shadow: 0 0 0 7px #5ee39b00; } }
 /* Oyun kartları: zemin logodaki dünyanın devamı, düğme oyunun kendi düğme rengi. */
-.world-games { margin-top: 24px; }
+.world-games { margin-top: 24px; container-type: inline-size; }
 .workshop .world-games-title { font-size: 20px; line-height: 1.2; margin-bottom: 16px; }
-.world-games-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 304px), 1fr)); gap: 16px; }
-.world-game { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 16px; min-height: 144px; padding: 16px; border-radius: 16px; color: #fff1dc; }
+.world-games-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container (min-width: 624px) {
+  .world-games-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.world-game { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 16px; min-height: 144px; padding: 16px; border-radius: 16px; color: #fff1dc; }
 .world-game-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .world-game-logo { flex-shrink: 0; width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 8px 16px #0005; }
 .world-game-text { min-width: 0; display: grid; justify-items: start; }
@@ -104,7 +107,94 @@
 .world-game-play { display: inline-flex; align-items: center; gap: 8px; height: 48px; margin-top: 8px; padding: 0 24px 0 16px; border-radius: 24px; font-size: 16px; font-weight: 600; }
 .world-game-ikizkum .world-game-play { background: #f3d3a2; color: #2a0e18; }
 .world-game-kumatolyesi .world-game-play { background: #c8452b; color: #fff; }
+.world-game-mekik {
+  --mekik-bg: #35202d;
+  --mekik-bg-top: #4b2c3f;
+  --mekik-bg-deep: #22131c;
+  --mekik-glow: #ffd0a5;
+  --mekik-shadow: #14080e;
+  --mekik-red: #b4342b;
+  --mekik-red-btn: #b93326;
+  --mekik-yellow: #e6ac3c;
+  --mekik-navy: #27497a;
+  --mekik-cream: #f6e9d2;
+  --mekik-warp: #ecdcbd;
+  --mekik-wood-light: #dda468;
+  --mekik-wood: #a86c3b;
+  --mekik-wood-dark: #6d4325;
+  --mekik-wood-deep: #3c2313;
+  color: var(--mekik-cream);
+}
+.world-game-mekik .world-game-play { background: var(--mekik-red-btn); color: var(--mekik-cream); }
+.world-game-geceyarisi {
+  --gy-sky-top: #0f1b38;
+  --gy-sky-mid: #1a2d54;
+  --gy-sky-horizon: #3c2a42;
+  --gy-sky-glow: #4d313c;
+  --gy-water: #0d162c;
+  --gy-city-back: #162442;
+  --gy-city-front: #0b1224;
+  --gy-gold: #ffd36b;
+  --gy-turquoise: #79dcc8;
+  --gy-coral: #ff7a55;
+  --gy-cream: #fff0cf;
+  --gy-ink: #20140e;
+  color: var(--gy-cream);
+}
+.world-game-geceyarisi .world-game-play { background: var(--gy-gold); color: var(--gy-ink); }
+.gy-place-1 { transform: translate(376px, 26px); }
+.gy-place-2 { transform: translate(330px, 60px); }
+.gy-place-3 { transform: translate(418px, 62px); }
+/* Dar kartta yazının sağında bir parmak yer kalır: tezgâh köşeye küçülür, fişekler adın sağına ve düğmenin yanına geçer. */
+@container (max-width: 376px) {
+  .mekik-loom { transform-origin: 440px 128px; transform: scale(.52); }
+  .gy-place-1 { transform: translate(418px, 12px) scale(.72); }
+  .gy-place-2 { transform: translate(394px, 60px) scale(.8); }
+  .gy-place-3 { transform: translate(428px, 66px) scale(.72); }
+}
+.mekik-shuttle { transform: rotate(-6deg); animation: mekik-pass 7.2s ease-in-out -5.4s infinite; }
+.mekik-w1 { animation: mekik-w1 7.2s linear -5.4s infinite; }
+.mekik-w2 { animation: mekik-w2 7.2s linear -5.4s infinite; }
+.mekik-w3 { animation: mekik-w3 7.2s linear -5.4s infinite; }
+.mekik-w4 { animation: mekik-w4 7.2s linear -5.4s infinite; }
+.mekik-w5 { animation: mekik-w5 7.2s linear -5.4s infinite; }
+.mekik-w6 { animation: mekik-w6 7.2s linear -5.4s infinite; }
+@keyframes mekik-pass {
+  0%, 100% { transform: translate(-64px, 10px) rotate(-2deg); }
+  30% { transform: translate(64px, 10px) rotate(2deg); }
+  36% { transform: translate(64px, 1px) rotate(2deg); }
+  66%, 88% { transform: translate(-64px, 1px) rotate(-2deg); }
+  94% { transform: translate(-64px, 10px) rotate(-2deg); }
+}
+@keyframes mekik-w1 { 0%, 5%, 94%, 100% { opacity: .2; } 11%, 88% { opacity: 1; } }
+@keyframes mekik-w2 { 0%, 13%, 94%, 100% { opacity: .2; } 19%, 88% { opacity: 1; } }
+@keyframes mekik-w3 { 0%, 21%, 94%, 100% { opacity: .2; } 27%, 88% { opacity: 1; } }
+@keyframes mekik-w4 { 0%, 41%, 94%, 100% { opacity: .2; } 47%, 88% { opacity: 1; } }
+@keyframes mekik-w5 { 0%, 49%, 94%, 100% { opacity: .2; } 55%, 88% { opacity: 1; } }
+@keyframes mekik-w6 { 0%, 57%, 94%, 100% { opacity: .2; } 63%, 88% { opacity: 1; } }
+.gy-burst-1 { animation: gy-burst 5.4s ease-out -1.5s infinite; }
+.gy-burst-2 { animation: gy-burst 5.4s ease-out -3.3s infinite; }
+.gy-burst-3 { animation: gy-burst 5.4s ease-out -4.9s infinite; }
+.gy-shimmer-1 { animation: gy-shimmer 5.4s ease-out -1.5s infinite; }
+.gy-shimmer-2 { animation: gy-shimmer 5.4s ease-out -3.3s infinite; }
+.gy-shimmer-3 { animation: gy-shimmer 5.4s ease-out -4.9s infinite; }
+@keyframes gy-burst {
+  0%, 100% { opacity: 0; transform: scale(.2); }
+  12% { opacity: 1; transform: scale(.96); }
+  38% { opacity: 1; transform: scale(1.06) translateY(3px); }
+  66% { opacity: 0; transform: scale(1.16) translateY(9px); }
+}
+@keyframes gy-shimmer {
+  0%, 66%, 100% { opacity: .16; }
+  16%, 38% { opacity: .55; }
+}
 .world-game:active { transform: scale(.98); }
+/* Küçük simgeler: telefonun ana ekranındaki gibi dörtlü sıra. */
+.world-game-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 16px 0 0; padding: 0; list-style: none; }
+.world-game-icons a { display: grid; justify-items: center; gap: 8px; padding: 8px 0; border-radius: 16px; color: #edf2fa; font-size: 14px; line-height: 16px; text-align: center; }
+.world-game-icons img { width: 64px; height: 64px; border-radius: 16px; }
+.world-game-icons a:active img { transform: scale(.96); }
+.world-games .world-action { width: 100%; min-height: 48px; margin-top: 16px; font-size: 14px; }
 @media (hover: hover) and (pointer: fine) {
   .world-game:hover .world-game-logo { animation: world-shake .5s; }
   .world-game:hover .world-game-play { filter: brightness(1.12); }
@@ -117,7 +207,9 @@
 .world-gear { position: absolute; inset: 0; width: 100%; height: 100%; fill: #9cc6ff; opacity: .9; filter: drop-shadow(0 0 6px #6aa8ff99); animation: world-spin 6s linear infinite; }
 .world-gear-small { width: 62%; height: 62%; inset: auto; left: 78%; top: -30%; animation-direction: reverse; animation-duration: 4s; }
 @keyframes world-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .world-live, .world-gear, .world-game:hover .world-game-logo { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .world-live, .world-gear, .world-game:hover .world-game-logo, .mekik-shuttle, .mekik-stitch, .gy-burst, .gy-shimmer { animation: none; }
+}
 .world-hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .world-photo { width: clamp(96px, 9vw, 150px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 2px solid #2e4a70; box-shadow: 0 6px 24px #0008; flex-shrink: 0; }
 .world-mobile-intro .world-photo { width: 76px; }

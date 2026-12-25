@@ -1,0 +1,36 @@
+{
+  "id": "/baklava",
+  "name": "Baklava",
+  "short_name": "Baklava",
+  "description": "Bıçağı sür, her fıstığı ayrı bir dilime al. Her gün yeni bir tepsi.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/baklava",
+  "scope": "/baklava",
+  "display": "standalone",
+  "background_color": "#e9e7e1",
+  "theme_color": "#e9e7e1",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/baklava/simge-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/baklava/simge-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/baklava/simge-maske.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

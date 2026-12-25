@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { oyunlar } from "@/data/oyunlar";
 import { projectsData } from "@/data/projects";
 import { siteConfig } from "@/data/site";
 
@@ -35,7 +36,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    ...["/web-sitesi", "/fiyatlar", "/temalar", "/sistemler", "/sanayi-cozumleri", "/basvuru", "/ezber", "/ikizkum"].map((path) => ({
+    ...["/web-sitesi", "/fiyatlar", "/temalar", "/sistemler", "/sanayi-cozumleri", "/basvuru", "/ezber", "/oyunlar",
+      // Kum Atölyesi deneme yayınında, aramaya kapalı.
+      ...oyunlar.filter((oyun) => oyun.id !== "kumatolyesi").map((oyun) => `/${oyun.id}`)].map((path) => ({
       url: `${siteConfig.url}${path}`,
       lastModified: new Date(),
       changeFrequency: "monthly" as const,

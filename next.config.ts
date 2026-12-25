@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+// Kendi başına sayfa olan oyunlar ve araçlar (public/<ad>). Telefona eklenenlerin bir de çevrimdışı dosyası vardır; Gece Yarısı linkten bir kez açılır, eklenmez.
+const telefonda = ["mekik", "kurakutusu", "baklava", "gozkarari", "hepsisicak"];
+
 const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
@@ -15,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/kumatolyesi", destination: "/kumatolyesi/index.html" }, // Kum Atölyesi: aynı şekilde kendi başına sayfa
       { source: "/ikizkum", destination: "/ikizkum/index.html" },
       { source: "/ikizkum/b/:bolum(\\d{1,2})", destination: "/ikizkum/b/:bolum/index.html" },
+      ...[...telefonda, "geceyarisi"].map((ad) => ({ source: `/${ad}`, destination: `/${ad}/index.html` })),
     ];
   },
   async headers() {
@@ -63,14 +67,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        // Oyunu internetsiz açan dosya: hep yenisi alınsın ve /ikizkum adresinde de çalışabilsin. Yukarıdaki js kuralından sonra gelmeli.
-        source: "/ikizkum/cevrimdisi.js",
+      // Oyunu internetsiz açan dosya: hep yenisi alınsın ve oyunun kendi adresinde de çalışabilsin. Yukarıdaki js kuralından sonra gelmeli.
+      ...["ikizkum", ...telefonda].map((oyun) => ({
+        source: `/${oyun}/cevrimdisi.js`,
         headers: [
           { key: "Cache-Control", value: "no-cache" },
-          { key: "Service-Worker-Allowed", value: "/ikizkum" },
+          { key: "Service-Worker-Allowed", value: `/${oyun}` },
         ],
-      },
+      })),
     ];
   },
 };

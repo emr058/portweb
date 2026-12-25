@@ -1,0 +1,2122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f4ef">
+<title>Hepsi Sıcak: Yemek Pişirme Planlayıcısı</title>
+<style>
+:root {
+  color-scheme: light;
+  --zemin: #f3f4ef;
+  --emaye: #fcfcf7;
+  --lacivert: #1d3a6b;
+  --koyu: #182b48;
+  --ikincil: #4d5d72;
+  --iz: #b8c4d1;
+  --ocak: #d8402a;
+  --dugme: #b32d1b;
+  --firin: #e58a2b;
+  --hazirlik: var(--lacivert);
+  --bekleme: #c9d3df;
+  --uyari: #ffefdb;
+  --cam: #182b4874;
+  --beyaz: #fff;
+  --baslik: "Futura", "Jost", "Century Gothic", "Trebuchet MS", sans-serif;
+  --govde: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --kucuk: .875rem;
+  --normal: 1rem;
+  --orta: 1.5rem;
+  --buyuk: 2rem;
+  --saat: 4rem;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { overflow-x: clip }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--zemin);
+  color: var(--koyu);
+  font: var(--normal)/1.45 var(--govde);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, time, .saat, .sayac { font-family: var(--baslik); font-weight: 700 }
+h1, h2, h3, p, ul, ol { margin: 0 }
+h1 { font-size: var(--buyuk); line-height: 1.1 }
+h2 { font-size: var(--orta); line-height: 1.2 }
+h3 { font-size: var(--normal) }
+p { max-width: 68ch }
+ul, ol { padding: 0; list-style: none }
+button, input, select {
+  min-height: 48px;
+  min-width: 48px;
+  border: 1px solid var(--iz);
+  border-radius: 8px;
+  background: var(--emaye);
+  color: inherit;
+  font: inherit;
+}
+button { cursor: pointer; font-weight: 650; padding: 8px 16px; overflow-wrap: anywhere }
+button:disabled { cursor: default; opacity: .54 }
+input, select { width: 100%; padding: 8px; min-width: 0 }
+:focus-visible { outline: 3px solid var(--lacivert); outline-offset: 4px }
+[tabindex="-1"]:focus-visible { outline: none; } /* ekran değişince odak başlığa geçer, çerçeve düğmelere kalır */
+:where(h1, h2)[tabindex="-1"]:focus { outline: none }
+.birincil { background: var(--ocak); color: var(--beyaz); border-color: var(--dugme); font-size: var(--orta); font-weight: 700 }
+.ikincil { border-color: var(--lacivert); color: var(--lacivert) }
+.sayfa {
+  max-width: 1480px;
+  margin: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.ust, .ust-araclar, .marka, .bolum-baslik, .pencere-ust, .satir-dugmeleri {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.ust, .bolum-baslik, .pencere-ust { justify-content: space-between }
+.ust { gap: 16px; margin-bottom: 16px }
+#plan-ekran > .ust, .ust-araclar { flex-wrap: nowrap; gap: 4px; white-space: nowrap }
+#ses[aria-pressed="false"] { text-decoration: line-through; color: var(--ikincil) }
+@media (max-width: 479px) {
+  .marka .tabak { display: none }
+  .marka h1 { font-size: var(--normal) }
+  .ust-araclar button { padding-inline: 4px; font-size: var(--kucuk) }
+}
+.marka { gap: 8px; color: var(--lacivert) }
+.tabak {
+  width: 32px; height: 32px; border: 3px solid var(--lacivert);
+  border-radius: 50%; display: grid; place-items: center;
+}
+.tabak::after { content: ""; width: 14px; height: 14px; border: 2px solid var(--ocak); border-radius: 50% }
+.sofra-saati, .emaye, dialog {
+  border: 4px solid var(--lacivert); border-radius: 12px; background: var(--emaye);
+}
+.sofra-saati {
+  display: grid; gap: 16px; margin-bottom: 16px; padding: 16px;
+  background: var(--emaye);
+}
+.sofra-saati h2 { font-size: var(--normal) }
+.saat {
+  font-size: var(--saat); line-height: 1.2; color: var(--lacivert); border: 0;
+  padding: 4px 0; text-decoration: underline; text-decoration-thickness: 3px;
+  text-decoration-color: var(--ocak); text-underline-offset: 8px;
+}
+#gun { margin-top: 8px }
+.sofra-ozet { align-self: end; display: grid; gap: 8px; justify-items: start; min-width: 0 }
+.sofra-ozet strong, .yemek-adi, .is-adi { overflow-wrap: anywhere }
+.sofra-ozet p, .is-yan, .yemek-bilgi, #plan-ozet { color: var(--ikincil); font-size: var(--kucuk) }
+.yerlesim, .mutfak-yerlesim { display: grid; gap: 16px; align-items: start }
+.emaye { padding: 16px; min-width: 0 }
+.bolum-baslik { margin-bottom: 16px }
+.yemekler li + li { border-top: 1px solid var(--iz) }
+.yemek-dugme {
+  display: grid; width: 100%; text-align: start; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 4px 8px; border: 0; padding: 12px 4px; min-height: 64px;
+}
+.yemek-bilgi { grid-column: 1; font-weight: 400 }
+.yemek-dugme time { grid-column: 2; grid-row: 1 / span 2; color: var(--lacivert) }
+.grafik { display: grid; gap: 8px }
+.eksen { display: flex; justify-content: space-between; color: var(--lacivert); gap: 4px; font-size: var(--kucuk) }
+.iz { height: 16px; background: var(--zemin); border-radius: 4px; position: relative; overflow: hidden }
+.iz > span { position: absolute; inset-block: 0; background: var(--tur); }
+.grafik-adi { font-size: var(--kucuk); overflow-wrap: anywhere }
+.hazirlik { --tur: var(--hazirlik) }
+.ocak { --tur: var(--ocak) }
+.firin { --tur: var(--firin) }
+.bekleme { --tur: var(--bekleme) }
+.aciklama { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block: 16px; font-size: var(--kucuk) }
+.aciklama li::before, .is-rengi::before {
+  content: ""; display: inline-block; vertical-align: baseline; background: var(--tur);
+  width: 12px; height: 12px; margin-inline-end: 4px; border-radius: 2px;
+}
+.isler { margin-top: 8px }
+.isler li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--iz); padding-block: 8px }
+.is-yan { display: block }
+.uyari { background: var(--uyari); border: 2px solid var(--lacivert); border-radius: 12px; padding: 16px; margin-bottom: 16px }
+.uyari p { margin-block: 8px }
+.alt {
+  position: fixed; inset: auto 0 0; background: var(--zemin); border-top: 1px solid var(--iz); z-index: 2;
+  padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.alt > div { max-width: 1448px; margin: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px }
+.alt .birincil { border-bottom: 3px solid var(--ocak) }
+dialog {
+  width: min(680px, calc(100vw - 32px)); margin: auto;
+  inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 16px; color: var(--koyu); overflow: hidden;
+}
+/* Başlık ve hata yazısı yerinde durur, yalnız altı kayar; uzun yemekte Kaydet de hep görünür. Hata üstte: altta olsa klavyenin arkasında kalır. */
+dialog[open] { display: flex; flex-direction: column }
+#pencere-icerik { min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: -16px; padding: 4px 16px; scroll-padding-block: 32px 80px }
+.kayit-satiri { position: sticky; bottom: -4px; z-index: 1; margin-inline: -16px; padding: 8px 16px; background: var(--emaye); border-top: 1px solid var(--iz) }
+[aria-invalid="true"] { border-color: var(--dugme); box-shadow: inset 0 0 0 1px var(--dugme) }
+dialog::backdrop { background: var(--cam) }
+.pencere-ust { margin-bottom: 16px }
+#pencere-icerik form, .alan, .adimlar, .adim-form, .sofralar-listesi { display: grid; gap: 8px }
+#pencere-icerik form { gap: 16px }
+.adim-form { border: 1px solid var(--iz); padding: 8px; margin: 0; min-width: 0; border-radius: 8px }
+.adim-form legend { padding-inline: 4px }
+.alanlar { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)) }
+.sofralar-listesi li { padding-block: 8px; border-top: 1px solid var(--iz); overflow-wrap: anywhere }
+#pencere-hata, #mutfak-notu { color: var(--dugme) }
+#pencere-hata:not(:empty) { margin-bottom: 8px }
+#duyuru:not(:empty), .geri-al {
+  position: fixed; z-index: 3; inset: auto max(16px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--lacivert); border-radius: 8px; color: var(--beyaz); padding: 8px 16px;
+  width: fit-content; max-width: calc(100vw - 32px); overflow-wrap: anywhere;
+}
+.geri-al { display: flex; align-items: center; gap: 8px }
+.geri-al button { color: var(--lacivert) }
+.mutfak { font-size: var(--orta); padding-bottom: max(16px, env(safe-area-inset-bottom)) }
+.mutfak button { min-height: 64px }
+.mutfak .ust { flex-wrap: wrap }
+.mutfak-ana { display: grid; gap: 8px; text-align: center; justify-items: center }
+.mutfak-ana > * { overflow-wrap: anywhere; max-width: 100% }
+.mutfak-ana h2 { font-size: var(--buyuk) }
+.mutfak-ana .birincil { width: 100%; margin-block: 8px }
+.sayac { font-size: var(--saat); line-height: 1.05; color: var(--lacivert) }
+.mutfak-isler { margin-top: 8px }
+.mutfak-isler li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 8px 16px; padding-block: 8px; border-bottom: 1px solid var(--iz); overflow-wrap: anywhere }
+.mutfak-isler .is-rengi::before { margin-inline-end: 8px }
+.mutfak-isler .is-adi { grid-column: 2 / -1 }
+.mutfak-isler [data-kalan] { grid-column: 2 }
+.mutfak-isler button { grid-column: 3 }
+.mutfak-isler li:last-child { border: 0 }
+.ilk-is { font-weight: 800; box-shadow: inset 4px 0 var(--dugme); padding-inline-start: 8px }
+.suresi-doldu { color: var(--dugme) }
+@media (min-width: 620px) {
+  .sofra-saati { grid-template-columns: 1fr 1fr; padding: 24px }
+}
+@media (min-width: 1024px) {
+  .sayfa { padding-inline: max(32px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-right)) }
+  .yerlesim { grid-template-columns: minmax(270px, 4fr) minmax(0, 7fr); gap: 24px }
+  .mutfak { display: flex; flex-direction: column; min-height: 100dvh }
+  .mutfak-yerlesim {
+    flex: 1; align-items: stretch;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px;
+  }
+  .mutfak-ana { align-content: center }
+  .sayac { font-size: clamp(128px, 10vw, 192px); overflow-wrap: normal }
+  .emaye { padding: 24px }
+  .alt > div { display: flex; justify-content: flex-end }
+  .alt .birincil { min-width: 220px }
+  .sofra-saati { grid-template-columns: 1fr 1fr 1fr }
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(:disabled):hover { box-shadow: inset 0 -3px var(--iz) }
+  .birincil:not(:disabled):hover { box-shadow: inset 0 -3px var(--koyu) }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+textarea {
+  display: block; width: 100%; padding: 8px; border: 1px solid var(--iz);
+  border-radius: 8px; color: inherit; background: var(--emaye); font: inherit;
+}
+.sofralar-listesi { margin-top: 16px }
+
+/* Safari seçim kutusunu kendi biçimiyle basık çizer; ok burada, boy öbür kutularla aynı. */
+select {
+  -webkit-appearance: none; appearance: none; padding-inline-end: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+</style>
+<meta name="description" content="Sofra saatini seç. Hangi yemeğe ne zaman başlayacağını hesapla, yemekleri birlikte sıcak servis et.">
+<meta name="sayim" content="/api/ikizkum"><meta name="uygulama" content="hepsisicak"><meta name="sekme" content="Hepsi Sıcak: Yemek Pişirme Planlayıcısı"><meta name="istek" content="var">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Hepsi Sıcak","alternateName":"All Hot","description":"Sofra saatini seç. Hangi yemeğe ne zaman başlayacağını hesapla, yemekleri birlikte sıcak servis et.","url":"https://www.emirr.com.tr/hepsisicak","image":"https://www.emirr.com.tr/hepsisicak/onizleme.jpg","inLanguage":["tr","en"],"applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":0,"priceCurrency":"TRY"},"author":{"@type":"Person","name":"Emir Aydın","url":"https://www.emirr.com.tr"}}</script>
+<style>
+:root { --istek-zemin: #1d3a6b; --istek-yazi: #fcfcf7; --istek-dugme: #fcfcf7; --istek-dugme-yazi: #182b48; }
+/* Sitedeki sürümün şeridi; renkler uygulama.json içindeki "istek" alanından, yazı tipi uygulamadan gelir. */
+.istek { position: fixed; z-index: 50; inset-block-start: calc(4px + env(safe-area-inset-top, 0px)); inset-inline: 8px; display: flex; align-items: center; gap: 8px; box-sizing: border-box; max-width: 424px; min-height: 56px; margin-inline: auto; padding: 4px 4px 4px 16px; border-radius: 12px; background: var(--istek-zemin); color: var(--istek-yazi); text-align: start; box-shadow: 0 8px 32px rgb(0 0 0 / .32); animation: istek-gel .24s cubic-bezier(.2, .8, .2, 1); }
+.istek p { flex: 1 1 0; min-width: 0; margin: 0; color: inherit; font-size: 16px; line-height: 20px; font-weight: 600; }
+.istek :is(button, a) { flex: none; display: grid; place-items: center; box-sizing: border-box; width: auto; min-height: 48px; margin: 0; padding: 8px 16px; border: 1px solid currentcolor; border-radius: 8px; background: none; color: inherit; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+.istek p + :is(button, a) { border-color: transparent; background: var(--istek-dugme); color: var(--istek-dugme-yazi); }
+.istek :is(button, a):focus-visible { outline: 3px solid var(--istek-yazi); outline-offset: 2px; }
+.istek :is(button, a):active { transform: scale(.98); }
+/* Sitede satış yok: "geri yükle" düğmesi görünmez. */
+:is(#tam-geri, #geri-yukle, #geriYukle) { display: none !important; }
+@keyframes istek-gel { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .istek { animation: none; } }
+</style>
+<script type="module">
+// Yalnız sitedeki sürüme eklenir (yap.mjs koyar), iPhone uygulamasında yoktur. Uygulama olup biteni 'olay' ile duyurur, burası dinler.
+// Üç işi var: internetsiz açılmayı kurmak, kaç tarayıcının oynadığını isimsiz saymak ve ilk iş bitince "uygulaması çıksın mı" diye sormak.
+const ayar = ad => document.querySelector(`meta[name=${ad}]`)?.content ?? '';
+const AD = ayar('uygulama'), KAYIT = AD + '-sayim', OLAYLAR = ['acti', 'oynadi', 'bitirdi', 'dondu', 'yolladi', 'linkle', 'istedi'], ALTI_SAAT = 216e5;
+
+function oku() {
+  let d; try { d = JSON.parse(localStorage.getItem(KAYIT)); } catch { /* bozuk ya da kapalı */ }
+  const dizi = x => (Array.isArray(x) ? x.filter(o => OLAYLAR.includes(o)) : []), sayi = x => (Number.isFinite(x) ? x : 0);
+  return { ilk: sayi(d?.ilk), giden: dizi(d?.giden), kuyruk: dizi(d?.kuyruk), soruldu: sayi(d?.soruldu), cevap: d?.cevap === true };
+}
+const yaz = d => { try { localStorage.setItem(KAYIT, JSON.stringify(d)); return true; } catch { return false; } };
+
+// ---- Sayım: her olay bu tarayıcıdan bir kez gider, sunucuda yalnız günün toplamı artar. Otomatik tarayıcı sayılmaz ----
+let yolda = false, bekle = 0;
+async function yolla() {
+  const giden = oku().kuyruk; if (yolda || Date.now() < bekle || navigator.webdriver || !giden.length) return;
+  yolda = true; bekle = Date.now() + 3e4; let oldu = false;
+  try {
+    const c = await fetch(ayar('sayim'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(giden.map(o => `${AD}-${o}`)) });
+    oldu = c.ok; if (oldu) { const d = oku(); d.giden.push(...giden); d.kuyruk = d.kuyruk.filter(o => !giden.includes(o)); yaz(d); }
+  } catch { /* bağlantı yok */ }
+  yolda = false; if (oldu) { bekle = 0; yolla(); } // olmadıysa kuyrukta kalır; yarım dakika sonraki olayda ya da yeni açılışta denenir
+}
+function say(olay) {
+  if (!OLAYLAR.includes(olay)) return;
+  const d = oku(), ekle = [olay]; let degisti = false;
+  if (olay === 'oynadi') { if (!d.ilk) { d.ilk = Date.now(); degisti = true; } else if (Date.now() - d.ilk > ALTI_SAAT && new Date(d.ilk).toDateString() !== new Date().toDateString()) ekle.push('dondu'); }
+  for (const o of ekle) if (!d.giden.includes(o) && !d.kuyruk.includes(o)) { d.kuyruk.push(o); degisti = true; }
+  // Yazılamıyorsa hiç yollanmaz: aynı kişi her açılışta yeniden sayılırdı.
+  if (!degisti || yaz(d)) yolla();
+}
+
+// ---- "Uygulaması çıksın mı" şeridi: ilk iş bitince üst çubuğun yerine gelir, yeni hamlede gider, en çok iki kez sorulur ----
+const SOZ = {
+  tr: { soru: 'Uygulaması çıksın mı?', evet: 'Çıksın', hayir: 'Gerek yok', oldu: 'Not ettim, teşekkürler.', diger: 'Bütün oyunlar', kapat: 'Kapat' },
+  en: { soru: 'Should this be an app?', evet: 'Yes', hayir: 'No need', oldu: 'Noted, thank you.', diger: 'All games', kapat: 'Close' },
+};
+let kart = null, bekleyen = 0, sorulan = 0;
+const kaldir = () => { clearTimeout(bekleyen); bekleyen = 0; kart?.remove(); kart = null; };
+const dugme = (tur, yazi, is) => { const e = document.createElement(tur); e.textContent = yazi; if (is) { e.type = 'button'; e.onclick = is; } return e; };
+function sor() {
+  bekleyen = 0; const d = oku(), s = SOZ[document.documentElement.lang === 'en' ? 'en' : 'tr']; if (kart || d.cevap || Math.max(d.soruldu, sorulan) >= 2) return;
+  sorulan++; yaz({ ...d, soruldu: d.soruldu + 1 });
+  kart = document.createElement('aside'); kart.className = 'istek'; kart.setAttribute('aria-label', s.soru);
+  const yazi = document.createElement('p'), git = dugme('a', s.diger); git.href = '/oyunlar'; yazi.textContent = s.soru; yazi.setAttribute('role', 'status');
+  const bitir = () => yaz({ ...oku(), cevap: true });
+  kart.append(yazi, dugme('button', s.evet, () => { bitir(); say('istedi'); yazi.textContent = s.oldu; kart.replaceChildren(yazi, git, dugme('button', s.kapat, kaldir)); git.focus({ preventScroll: true }); }), dugme('button', s.hayir, () => { bitir(); kaldir(); }));
+  document.body.append(kart);
+}
+
+addEventListener('olay', o => {
+  say(o.detail);
+  if (o.detail === 'oynadi') kaldir();
+  if (o.detail === 'istedi') yaz({ ...oku(), cevap: true });
+  if (o.detail === 'bitirdi' && ayar('istek') && !bekleyen && !kart) bekleyen = setTimeout(sor, 2400);
+});
+say('acti');
+
+// ---- İnternetsiz açılma ve uygulama tanımı: ikisinin adresi yalnız ana ekrana eklenebilen uygulamaların sayfasında yazar ----
+const cevrimdisi = ayar('cevrimdisi'), tanim = ayar('tanim');
+if (tanim && !('standalone' in navigator)) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: tanim }));
+// Sayfa /ad, dosya /ad/cevrimdisi.js adresinde: alan elle verilir, site de bu dosyada Service-Worker-Allowed: /ad başlığını yollamalı.
+if (cevrimdisi) navigator.serviceWorker?.register(cevrimdisi, { scope: cevrimdisi.slice(0, cevrimdisi.lastIndexOf('/')) }).catch(() => { /* internetsiz açılmaz, uygulama sürer */ });
+</script>
+<link rel="canonical" href="https://www.emirr.com.tr/hepsisicak">
+<link rel="icon" type="image/png" href="/hepsisicak/simge-192.png">
+<link rel="apple-touch-icon" href="/hepsisicak/simge-192.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:url" content="https://www.emirr.com.tr/hepsisicak">
+<meta property="og:title" content="Hepsi Sıcak"><meta property="og:description" content="Yemekleri aynı sofraya yetiştir. Ocak, fırın ve hazırlık işlerini saat saat planla.">
+<meta property="og:image" content="https://www.emirr.com.tr/hepsisicak/onizleme.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="cevrimdisi" content="/hepsisicak/cevrimdisi.js"><meta name="tanim" content="/hepsisicak/uygulama.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hepsi Sıcak">
+</head>
+<body>
+<div id="plan-ekran" class="sayfa">
+  <header class="ust">
+    <div class="marka"><span class="tabak" aria-hidden="true"></span><h1 id="urun-baslik" tabindex="-1" data-m="urun"></h1></div>
+    <nav class="ust-araclar" data-etiket="araclar">
+      <button type="button" id="sofralar" data-m="sofralar"></button>
+      <button type="button" id="ses" aria-pressed="true" data-m="ses"></button>
+      <button type="button" id="dil" data-etiket="dilDegistir"></button>
+    </nav>
+  </header>
+
+  <section class="sofra-saati" aria-labelledby="saat-etiket">
+    <div>
+      <h2 id="saat-etiket" data-m="sofraSaati"></h2>
+      <button type="button" id="saat-ac" class="saat" aria-describedby="gun"></button>
+      <p id="gun"></p>
+    </div>
+    <div class="sofra-ozet">
+      <strong id="sofra-ad"></strong>
+      <p id="ornek" data-m="ornek"></p>
+      <button type="button" id="ayar-ac" data-m="mutfakAyarlari"></button>
+    </div>
+  </section>
+
+  <section id="uyari" class="uyari" aria-labelledby="uyari-baslik" hidden>
+    <h2 id="uyari-baslik"></h2>
+    <p id="uyari-metin" role="status"></p>
+    <button type="button" id="uyari-uygula" class="ikincil"></button>
+  </section>
+
+  <div class="yerlesim">
+    <section class="emaye" aria-labelledby="yemek-baslik">
+      <div class="bolum-baslik"><h2 id="yemek-baslik" data-m="yemekler"></h2>
+        <button type="button" id="yemek-ekle" class="ikincil" data-m="yemekEkle"></button>
+      </div>
+      <ul id="yemek-listesi" class="yemekler"></ul>
+      <p id="bos" data-m="bos" hidden></p>
+    </section>
+
+    <section class="emaye zaman" aria-labelledby="plan-baslik">
+      <div class="bolum-baslik"><h2 id="plan-baslik" data-m="zaman"></h2><span id="plan-ozet"></span></div>
+      <div id="grafik" class="grafik"></div>
+      <p id="grafik-bos" data-m="planBos" hidden></p>
+      <ul id="aciklama" class="aciklama"></ul>
+      <div id="is-listesi-bolum">
+        <h3 data-m="isler"></h3>
+        <ol id="is-listesi" class="isler"></ol>
+      </div>
+    </section>
+  </div>
+
+  <footer class="alt">
+    <div>
+      <button type="button" id="paylas-ac" data-m="paylas"></button>
+      <button type="button" id="mutfaga" class="birincil" data-m="mutfaga"></button>
+    </div>
+  </footer>
+</div>
+
+<main id="mutfak-ekran" class="sayfa mutfak" hidden>
+  <header class="ust">
+    <h1 id="mutfak-baslik" tabindex="-1" data-m="mutfak"></h1>
+    <button type="button" id="mutfak-cik" data-m="cik"></button>
+  </header>
+  <div class="mutfak-yerlesim">
+    <section class="emaye mutfak-ana" aria-labelledby="simdi-baslik">
+      <p id="mutfak-sofra"></p>
+      <h2 id="simdi-baslik" tabindex="-1" aria-live="polite"></h2>
+      <p id="simdi-yemek"></p>
+      <p class="sayac" id="ana-sayac"></p><p id="ana-sayac-ne" hidden></p>
+      <button type="button" id="ana-is" class="birincil"></button>
+      <p id="mutfak-notu" class="ince" role="status" hidden></p>
+    </section>
+    <section class="emaye mutfak-isler" id="mutfak-listesi-bolum">
+      <h2 data-m="mutfakIsleri"></h2>
+      <ol id="mutfak-listesi"></ol>
+    </section>
+  </div>
+</main>
+
+<div id="duyuru" role="status" aria-live="polite"></div>
+<aside id="geri-al-alani" class="geri-al" hidden>
+  <span data-m="silindi"></span><button type="button" id="geri-al" data-m="geriAl"></button>
+</aside>
+
+<dialog id="pencere" aria-labelledby="pencere-baslik">
+  <header class="pencere-ust"><h2 id="pencere-baslik" tabindex="-1" autofocus></h2>
+    <button type="button" id="pencere-kapat" data-m="kapat"></button>
+  </header>
+  <p id="pencere-hata" role="status"></p>
+  <div id="pencere-icerik"></div>
+</dialog>
+<script type="module">
+const M0_cekirdek_js = (() => {
+// Küçük oyun ve uygulamaların ortak parçaları: kayıt, ses, titreşim, paylaşma, dil, günlük tohum, döngü, tuval, satın alma, telefona ekleme.
+// Görünüş burada yok; her uygulama kendi yüzünü kendi çizer. Dış istek yapmaz: isimsiz sayım yalnız sayfada adresi yazılıysa çalışır.
+
+const $ = id => document.getElementById(id);
+const sinirla = (n, az, cok) => Math.min(cok, Math.max(az, n));
+/** Pencereyi açar; ilk odak düğmeye değil pencerenin kendisine gider, böylece açılışta çerçeve çizilmez. */
+const pencere = d => { d.showModal(); d.focus({ preventScroll: true }); d.scrollTop = 0; };
+const kabuk = globalThis.webkit?.messageHandlers?.kopru; // iPhone uygulaması
+const ayar = ad => globalThis.document?.querySelector(`meta[name=${ad}]`)?.content;
+/** Sitedeki sürüm: adresi yap.mjs yazar. Orada satış yoktur, ücretsiz kısım açıktır, dil Türkçe başlar. */
+const sitede = !kabuk && Boolean(ayar('sayim'));
+/** İlk çizim bitince çağrılır; iPhone'da açılış ekranı kalkar. */
+const hazir = () => { kabuk?.postMessage({ ne: 'hazir' }); };
+/** Ekran kararmasın: sayaç ve uzun işler için. */
+const acikTut = acik => { kabuk?.postMessage({ ne: 'acikTut', acik }); };
+/** Yayındaki adres. Denemede ve iPhone'da boştur; paylaşılan yazıya bozuk link girmez. */
+const adresim = () => document.querySelector('link[rel=canonical]')?.href ?? '';
+const azHareket = () => globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches ?? false;
+
+// ---- Kayıt: yalnız bu cihazda. Bozuk ya da kapalı depo oyunu durdurmaz. ----
+function kayitAc(ad, bos, denetle = d => d, { uyar = true } = {}) {
+  const nesne = d => d && typeof d === 'object' && !Array.isArray(d), yeni = () => structuredClone(bos); // iç içe diziler ortak kalmasın
+  const oku = yazi => { let d; try { d = JSON.parse(yazi); } catch { /* bozuk */ } try { return denetle({ ...yeni(), ...(nesne(d) ? d : {}) }) ?? yeni(); } catch { return yeni(); } };
+  let ham = null; try { ham = localStorage.getItem(ad); } catch { /* kapalı */ }
+  const veri = oku(ham), degis = d => { for (const k of Object.keys(veri)) delete veri[k]; Object.assign(veri, d); };
+  // Aynı oyun iki sekmede açıksa eski hâl, öbür sekmedeki yeni ilerlemenin üstüne yazılmasın.
+  const tazele = yazi => { ham = yazi; degis(oku(yazi)); };
+  globalThis.addEventListener?.('storage', o => { if (o.key === ad || o.key === null) tazele(o.key === null ? null : o.newValue); });
+  return {
+    veri,
+    yaz(ek = {}) {
+      let simdi = ham; try { simdi = localStorage.getItem(ad); } catch { /* kapalı */ }
+      const baska = simdi !== ham; if (baska) tazele(simdi);
+      for (const [k, y] of Object.entries(ek)) veri[k] = baska && nesne(y) && nesne(veri[k]) ? { ...veri[k], ...y } : y;
+      const yazi = JSON.stringify(veri); try { localStorage.setItem(ad, yazi); ham = yazi; return true; } catch { if (uyar) kayitOlmadi(); return false; }
+    },
+    sil() { degis(yeni()); ham = null; try { localStorage.removeItem(ad); } catch { /* kapalı */ } },
+  };
+}
+let uyardi = false;
+/** Kayıt tutulamadığını bir kez söyler. Her yeni yazma bütün kaydı yeniden dener. */
+function kayitOlmadi() {
+  if (uyardi || !globalThis.document?.body) return; uyardi = true; const p = document.createElement('p'); p.setAttribute('role', 'status');
+  p.textContent = document.documentElement.lang === 'en' ? 'This device is not saving your progress. If you close the page, you start over.' : 'Bu cihaz ilerlemeni saklamıyor. Sayfayı kapatırsan baştan başlarsın.';
+  p.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:99;max-width:480px;margin:0 auto;padding:16px;border-radius:8px;background:Canvas;color:CanvasText;font:16px/1.4 system-ui;pointer-events:none'; document.body.append(p); setTimeout(() => p.remove(), 7000);
+}
+if (kabuk) globalThis.addEventListener('kayit-olmadi', kayitOlmadi);
+
+// ---- Gün ve rastgelelik: aynı gün herkese aynı bulmaca, sunucu gerekmez ----
+const gunNo = (d = new Date(), ilk = [2026, 11, 25]) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(...ilk)) / 864e5) + 1;
+/** Gün numarasının takvim günü: gece yarısını geçen bulmaca başladığı günün adıyla paylaşılır. */
+const gunTarihi = (no, ilk = [2026, 11, 25]) => new Date(ilk[0], ilk[1], ilk[2] + no - 1);
+function rast(tohum) { // mulberry32
+  let a = typeof tohum === 'string' ? [...tohum].reduce((t, c) => Math.imul(t ^ c.codePointAt(0), 16777619) >>> 0, 2166136261) : tohum >>> 0;
+  const r = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  r.tam = (az, cok) => az + Math.floor(r() * (cok - az + 1));
+  r.sec = dizi => dizi[Math.floor(r() * dizi.length)];
+  r.karistir = dizi => { const d = [...dizi]; for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; };
+  return r;
+}
+/** Seri: dün oynadıysa uzar, bugün ya da daha yeni bir gün oynadıysa aynı kalır, araya gün girdiyse baştan başlar. */
+const seriIlerlet = (seri, gun) => (seri?.son >= gun ? seri : { son: gun, boy: seri?.son === gun - 1 ? seri.boy + 1 : 1, enUzun: Math.max(seri?.enUzun ?? 0, seri?.son === gun - 1 ? seri.boy + 1 : 1) });
+
+// ---- Dil: telefon Türkçeyse Türkçe, değilse İngilizce; elle de değişir. Sitede sonu "Site" ile biten söz varsa o söylenir (tamYazi yerine tamYaziSite) ----
+function dilSec(sozler, secili) {
+  const d = sozler[secili] ? secili : sitede || (globalThis.navigator?.languages ?? [globalThis.navigator?.language ?? 'tr']).some(x => /^tr\b/i.test(x)) ? 'tr' : 'en';
+  const s = sozler[d] ?? sozler.tr;
+  const bul = k => s[k] ?? sozler.tr[k], m = (k, ...v) => { const y = (sitede ? bul(k + 'Site') : undefined) ?? bul(k); if (y === undefined) throw Error('söz yok: ' + k); return typeof y === 'function' ? y(...v) : y; };
+  m.dil = d;
+  m.uygula = (kok = document) => {
+    document.documentElement.lang = d;
+    for (const e of kok.querySelectorAll('[data-m]')) e.textContent = m(e.dataset.m);
+    for (const e of kok.querySelectorAll('[data-etiket]')) e.setAttribute('aria-label', m(e.dataset.etiket));
+  };
+  return m;
+}
+
+/** Sekmenin adı. Sitede Türkçe sayfanın adı aramada görünen başlıktır, uygulama onu kendi adıyla ezmesin. */
+const sekmeAdi = (m, ad) => { document.title = (sitede && m.dil === 'tr' && ayar('sekme')) || ad; };
+
+// ---- Ses: dosya yok, hepsi anında üretilir ----
+function sesKur(sessizMi = () => false) {
+  let ac, ana, cikis, kum; const calan = new Set();
+  const ac_ = () => {
+    if (!ac) {
+      const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return null;
+      ac = new A(); ana = ac.createDynamicsCompressor(); ana.connect(ac.destination); cikis = ac.createGain(); cikis.connect(ana);
+      kum = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const v = kum.getChannelData(0); for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => { /* dokunulmadan ses açılmaz */ });
+    return ac;
+  };
+  globalThis.document?.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (!sessizMi()) ac.resume().catch(() => {}); });
+  const izle = k => { calan.add(k); k.onended = () => calan.delete(k); };
+  const zarf = (guc, saldir, sure, t) => { const z = ac.createGain(); z.gain.setValueAtTime(0.0001, t); z.gain.exponentialRampToValueAtTime(Math.max(guc, 0.0002), t + saldir); z.gain.exponentialRampToValueAtTime(0.0001, t + saldir + sure); z.connect(cikis); return z; };
+  return {
+    /** Tek nota. kay: bitişteki frekans çarpanı. */
+    ton(f, sure = 0.2, { tur = 'sine', guc = 0.15, kay = 1, gecikme = 0, saldir = 0.005 } = {}) {
+      if (sessizMi() || !ac_()) return; const t = ac.currentTime + gecikme, o = ac.createOscillator(); o.type = tur; o.frequency.setValueAtTime(f, t);
+      if (kay !== 1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * kay), t + saldir + sure); o.connect(zarf(guc, saldir, sure, t)); izle(o); o.start(t); o.stop(t + saldir + sure + 0.05);
+    },
+    /** Kısa hışırtı: kum, fırça, kesme. */
+    hisir(sure = 0.1, { f = 1800, q = 0.8, guc = 0.15, suzgec = 'bandpass', kay = 1, gecikme = 0, saldir = 0.004 } = {}) {
+      if (sessizMi() || !ac_()) return; const t = ac.currentTime + gecikme, k = ac.createBufferSource(), s = ac.createBiquadFilter(); k.buffer = kum; k.loop = true; s.type = suzgec; s.Q.value = q;
+      s.frequency.setValueAtTime(f, t); if (kay !== 1) s.frequency.exponentialRampToValueAtTime(Math.max(40, f * kay), t + saldir + sure); k.connect(s).connect(zarf(guc, saldir, sure, t)); izle(k); k.start(t, Math.random()); k.stop(t + saldir + sure + 0.05);
+    },
+    /** Sürekli ses: dökme, sürtme, uğultu. ayar({f, guc}) ile canlı değişir, dur() ile söner. */
+    surekli({ tur = 'hisir', f = 900, q = 1, suzgec = 'bandpass' } = {}) {
+      if (sessizMi() || !ac_()) return { ayar() {}, dur() {} };
+      const z = ac.createGain(); z.gain.value = 0.0001; z.connect(cikis); let k, hedef;
+      if (tur === 'hisir') { k = ac.createBufferSource(); k.buffer = kum; k.loop = true; const s = ac.createBiquadFilter(); s.type = suzgec; s.Q.value = q; s.frequency.value = f; k.connect(s).connect(z); hedef = s.frequency; } else { k = ac.createOscillator(); k.type = tur; k.frequency.value = f; k.connect(z); hedef = k.frequency; }
+      izle(k); k.start(); let bitti = false;
+      return {
+        ayar({ f: yeni, guc, hiz = 0.04 }) { if (bitti) return; const t = ac.currentTime; if (yeni) hedef.setTargetAtTime(yeni, t, hiz); if (guc !== undefined) z.gain.setTargetAtTime(sessizMi() ? 0.0001 : Math.max(guc, 0.0001), t, hiz); },
+        dur(sure = 0.12) { if (bitti) return; bitti = true; const t = ac.currentTime; z.gain.setTargetAtTime(0.0001, t, sure / 3); try { k.stop(t + sure * 2); } catch { /* kes() durdurmuş */ } },
+      };
+    },
+    /** Çalan her şeyi o anda keser: ses kapatılınca, ekrandan çıkınca. */
+    kes() {
+      if (!ac) return; const t = ac.currentTime; for (const k of calan) { try { k.stop(t); k.disconnect(); } catch { /* daha başlamamış */ } } calan.clear();
+      cikis.disconnect(); cikis = ac.createGain(); cikis.connect(ana);
+    },
+    uyandir: () => { if (!sessizMi()) ac_(); },
+  };
+}
+
+// ---- Titreşim. guc: 1 hafif, 2 orta, 3 başarı ----
+const titre = (guc = 1) => { if (kabuk) kabuk.postMessage({ ne: 'titre', guc })?.catch?.(() => {}); else globalThis.navigator?.vibrate?.(guc > 2 ? [12, 40, 20] : guc * 10); };
+
+// ---- Paylaşma: telefonun kendi penceresi; yoksa resim iner, yazı kopyalanır ----
+const resimYap = (tuval, ad = 'resim.png') => new Promise((o, h) => tuval.toBlob(b => (b ? o(new File([b], ad, { type: 'image/png' })) : h(Error('resim olmadı'))), 'image/png'));
+/** Dosyayı verir: tarayıcıda iner, iPhone'da paylaşma penceresi açılır (uygulamanın içinde indirme bağlantısı çalışmaz). 'indi', 'paylasildi', 'vazgecti' ya da 'olmadi' döner. */
+async function indir(dosya) { if (kabuk) return paylas({ dosya }); const a = document.createElement('a'); a.href = URL.createObjectURL(dosya); a.download = dosya.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'indi'; }
+/** Sayfayı yazdırır. iPhone uygulamasının içinde window.print çalışmaz, pencereyi kabuk açar ve kısa yazdırma görünümü yüzünden başa dönen sayfayı yerine getirir. Açılamazsa 'olmadi' döner. */
+async function yazdir(yatay = false) { if (!kabuk) { globalThis.print(); return 'yazdi'; } const top = globalThis.scrollY; dispatchEvent(new Event('beforeprint')); try { return (await kabuk.postMessage({ ne: 'yazdir', yatay })) ? 'yazdi' : 'vazgecti'; } catch { return 'olmadi'; } finally { globalThis.scrollTo?.({ top, behavior: 'instant' }); } }
+async function paylas({ metin = '', adres = '', dosya } = {}) {
+  if (kabuk) {
+    const veri = dosya && await new Promise((o, h) => { const r = new FileReader(); r.onload = () => o(String(r.result).split(',')[1]); r.onerror = h; r.readAsDataURL(dosya); });
+    try { return (await kabuk.postMessage({ ne: 'paylas', metin, adres, ad: dosya?.name, veri })) ? 'paylasildi' : 'vazgecti'; } catch { return 'olmadi'; }
+  }
+  const p = { ...(metin && { text: metin }), ...(adres && { url: adres }), ...(dosya && { files: [dosya] }) };
+  if (navigator.canShare?.(p)) try { await navigator.share(p); return 'paylasildi'; } catch (h) { if (h.name === 'AbortError' || h.name === 'InvalidStateError') return 'vazgecti'; } // ikincisi: pencere zaten açık
+  if (dosya) { indir(dosya); return 'indi'; }
+  try { await navigator.clipboard.writeText([metin, adres].filter(Boolean).join(' ')); return 'kopyalandi'; } catch { return 'olmadi'; }
+}
+
+// ---- Tuval ve döngü ----
+/** Tuvali ekrana keskin oturtur; boyut değişince ciz(genişlik, yükseklik) çağrılır. */
+function tuvalKur(tuval, ciz, { enCok = 2.5 } = {}) {
+  const g = tuval.getContext('2d'), o = { g, en: 0, boy: 0, k: 1 }; let ilk = true; // ilk çizim, çağıran dosya yüklenip bitince gelir
+  const olc = () => { const r = tuval.getBoundingClientRect(); if (!r.width || !r.height) return; const k = Math.min(enCok, globalThis.devicePixelRatio || 1), w = Math.round(r.width * k), h = Math.round(r.height * k); if (tuval.width !== w || tuval.height !== h) { tuval.width = w; tuval.height = h; } o.en = r.width; o.boy = r.height; o.k = k; g.setTransform(k, 0, 0, k, 0, 0); if (ilk) { ilk = false; queueMicrotask(() => ciz(o)); } else ciz(o); };
+  new ResizeObserver(olc).observe(tuval); olc(); o.yenile = olc; return o;
+}
+/** Her karede adim(saniye, geçen, gerçek). saniye yavaş telefonda 0,05'te kesilir, gerçek kesilmez: süre ölçen onu kullanır. false dönünce durur; sayfa gizliyken işlemez, dönünce zıplamaz. */
+function dongu(adim) {
+  let son = 0, gecen = 0, acik = false, no = 0;
+  const kare = t => { if (!acik) return; const f = son ? Math.min(1, (t - son) / 1000) : 1 / 60, s = Math.min(0.05, f); son = t; gecen += s; if (adim(s, gecen, f) === false) { acik = false; return; } no = requestAnimationFrame(kare); };
+  const d = { basla() { if (acik) return d; acik = true; son = 0; no = requestAnimationFrame(kare); return d; }, dur() { acik = false; cancelAnimationFrame(no); }, get acik() { return acik; } };
+  document.addEventListener('visibilitychange', () => { son = 0; });
+  return d;
+}
+/** Parmağın tuval üstündeki yeri (CSS pikseli). */
+const yer = (o, tuval) => { const r = tuval.getBoundingClientRect(); return { x: o.clientX - r.left, y: o.clientY - r.top }; };
+
+// ---- Satın alma: iPhone uygulamasında mağaza; denemede hepsi açık; sitede satış yok, düğme "uygulaması çıksın" isteği olur ----
+const satin = {
+  acik: new Set(), deneme: !kabuk && !sitede, sira: 0, son: null, esitleme: null, bekleyen: false,
+  /** Geç onaylanan ya da başka cihazdan gelen alışveriş açılınca çağrılır; ekranı yeniler. */
+  degisince: null,
+  var(kod) { return this.deneme || this.acik.has(kod); },
+  /** Alınanları okur; mağazaya ulaşamazsa false. Araya yeni sorgu girerse onun cevabını bekler. esitle: "geri yükle" düğmesi için önce hesapla eşitler; o sürerken kendiliğinden gelen sorgu sırasını bekler. Sorgu sürerken alınan ürünü eski yanıt silmez. */
+  async yenile(esitle = false) {
+    if (!kabuk) return true; if (this.esitleme) return esitle ? this.esitleme : this.esitleme.then(() => this.yenile());
+    const no = ++this.sira;
+    const is = (async () => {
+      try { const l = new Set(await kabuk.postMessage({ ne: esitle ? 'geriYukle' : 'alinanlar' })); if (no !== this.sira) return this.son === is || this.son; const farkli = l.size !== this.acik.size || [...l].some(k => !this.acik.has(k)); this.acik = l; if (farkli) this.degisince?.(); return true; } catch { return this.son !== is && this.son; }
+    })();
+    this.son = is; if (!esitle) return is; return this.esitleme = is.finally(() => { this.esitleme = null; });
+  },
+  async fiyat(kod) { if (!kabuk) return null; try { return await kabuk.postMessage({ ne: 'fiyat', kod }); } catch { return null; } },
+  /** Aldıysa true. false iken bekleyen doğruysa onay bekleniyordur (aile onayı gibi); onay gelince degisince çağrılır. */
+  async al(kod) { if (!kabuk) { if (sitede) olay('istedi'); return !sitede; } this.bekleyen = false; try { const s = await kabuk.postMessage({ ne: 'al', kod }); this.bekleyen = s === 'bekliyor'; if (s === true || s === 1) { this.sira++; this.acik.add(kod); } } catch { /* vazgeçti ya da mağaza kapalı */ } return this.acik.has(kod); },
+};
+if (kabuk) globalThis.addEventListener('alinanlar', () => satin.yenile());
+
+// ---- Olaylar: 'oynadi', 'bitirdi', 'yolladi', 'linkle', 'istedi'. Yalnız sitede duyurulur; sayan ve soran site.js'tir ----
+const olay = ad => { if (sitede) dispatchEvent(new CustomEvent('olay', { detail: ad })); };
+
+// ---- "Telefona ekle" düğmesi: yalnız sitedeki sürümde. İnternetsiz açılmayı ve uygulama tanımını site.js kurar ----
+function telefonaEkleKur({ dugme, soz, sozler }) {
+  const dosya = document.querySelector('meta[name=cevrimdisi]')?.content, iphone = 'standalone' in navigator;
+  const simgeden = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches; let pencere;
+  if (dugme) dugme.hidden = !dosya || simgeden || !matchMedia('(pointer:coarse)').matches; if (!dosya) return;
+  addEventListener('beforeinstallprompt', o => { o.preventDefault(); pencere = o; }); addEventListener('appinstalled', () => { if (dugme) dugme.hidden = true; });
+  dugme?.addEventListener('click', async () => { if (pencere) { const p = pencere; pencere = null; await p.prompt(); return; } if (soz) soz.textContent = iphone ? sozler.iphone : sozler.android; });
+}
+
+return { $, sinirla, pencere, kabuk, sitede, hazir, acikTut, adresim, azHareket, kayitAc, gunNo, gunTarihi, rast, seriIlerlet, dilSec, sekmeAdi, sesKur, titre, resimYap, indir, yazdir, paylas, tuvalKur, dongu, yer, satin, olay, telefonaEkleKur };
+})();
+const M1_plan_js = (() => {
+const { rast } = M0_cekirdek_js;
+
+const dk = 60_000;
+const turler = ['hazirlik', 'ocak', 'firin', 'bekleme'];
+const mutfak = { goz: 4, firin: 1, yer: 2, fark: 10, kisi: 1 };
+
+function sureOku(metin, sifir = false) {
+  const yazi = String(metin).trim().toLocaleLowerCase('tr').replace(',', '.');
+  const saat = /^(\d{1,2}):(\d{2})$/.exec(yazi);
+  const birim = /^(?:(\d{1,2})\s*(?:sa|h)(?:\s+(\d{1,2})\s*(?:dk|m|min))?|(\d+(?:\.\d{1,2})?)\s*(?:dk|m|min)?)$/.exec(yazi);
+  let n = NaN;
+  if (saat && +saat[2] < 60) n = +saat[1] * 60 + +saat[2];
+  if (birim && +(birim[2] ?? 0) < 60) n = birim[3] === undefined ? +birim[1] * 60 + +(birim[2] ?? 0) : +birim[3];
+  return n >= (sifir ? 0 : 0.01) && n <= 1440 ? n : null;
+}
+
+function yerelSofra(gun, saat) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(gun) || !/^\d\d:\d\d$/.test(saat)) return null;
+  const tarih = new Date(gun + 'T' + saat);
+  const doldur = n => String(n).padStart(2, '0');
+  if (!Number.isFinite(+tarih) || `${tarih.getFullYear()}-${doldur(tarih.getMonth() + 1)}-${doldur(tarih.getDate())}` !== gun ||
+      `${doldur(tarih.getHours())}:${doldur(tarih.getMinutes())}` !== saat) return null;
+  return +tarih;
+}
+
+const ortak = (a, b) => a.bas < b.son && b.bas < a.son;
+const ebob = (a, b) => b ? ebob(b, a % b) : a;
+
+function kaynakEngeli(adim, dolu, ayar) {
+  if (adim.tur === 'bekleme') return null;
+  const ayni = dolu.filter(x => x.tur === adim.tur && ortak(x, adim) &&
+    (adim.tur !== 'firin' || x.firin === adim.firin));
+  if (adim.tur === 'firin') {
+    const farkli = ayni.find(x => Math.abs(x.derece - adim.derece) > ayar.fark);
+    if (farkli) return { tur: 'derece', adim, diger: farkli, fark: Math.abs(farkli.derece - adim.derece) };
+  }
+  const kapasite = adim.tur === 'firin' ? ayar.yer : adim.tur === 'ocak' ? ayar.goz : ayar.kisi;
+  if (ayni.length < kapasite) return null;
+  // Doluluğun arttığı anlar: adayın başlangıcı ve kesişen işlerin başlangıçları.
+  for (const x of ayni) {
+    const an = Math.max(adim.bas, x.bas);
+    if (ayni.filter(y => y.bas <= an && an < y.son).length >= kapasite) {
+      return { tur: adim.tur, adim, diger: x };
+    }
+  }
+  return null;
+}
+
+function hazirla(yemekler) {
+  return yemekler.map((y, yemek) => {
+    const bloklar = [];
+    let blok = [];
+    let oncesi = 0;
+    for (const [sira, a] of y.adimlar.entries()) {
+      blok.push({ ...a, yemek, sira, birim: Math.round(a.sure * 100) });
+      if (a.tur !== 'hazirlik' && sira + 1 !== y.adimlar.length) continue;
+      const boy = blok.reduce((n, x) => n + x.birim, 0);
+      bloklar.unshift({ adimlar: blok, boy, oncesi });
+      oncesi += boy;
+      blok = [];
+    }
+    return { yemek, bloklar, toplam: oncesi, bek: Math.round(y.bek * 100) };
+  });
+}
+
+function ara(tarifler, ayar, bitis, sure, baslangic, rastgele) {
+  const adim = tarifler.reduce((n, y) => y.bloklar.reduce((nn, b) =>
+    b.adimlar.reduce((nnn, a) => ebob(nnn, a.birim), nn), ebob(n, y.bek)), 100);
+  let alt = Math.max(...tarifler.map(y => y.toplam));
+  const zorunlu = { hazirlik: [], ocak: [], firin: [], bekleme: [] };
+  for (const y of tarifler) {
+    let geri = 0;
+    for (const b of y.bloklar) {
+      for (let i = b.adimlar.length - 1; i >= 0; i--) {
+        const a = b.adimlar[i];
+        zorunlu[a.tur].push({ geri, sure: a.birim });
+        geri += a.birim;
+      }
+    }
+  }
+  for (const [tur, kapasite] of [['hazirlik', ayar.kisi], ['ocak', ayar.goz], ['firin', ayar.yer * ayar.firin]]) {
+    let birikim = 0;
+    for (const a of zorunlu[tur].sort((x, y) => y.geri - x.geri)) {
+      birikim += a.sure;
+      alt = Math.max(alt, a.geri + Math.ceil(birikim / kapasite / adim) * adim);
+    }
+  }
+  const ufuk = Math.max(...tarifler.map(y => y.bek)) + tarifler.reduce((n, y) => n + y.toplam, 0);
+  const dolu = [];
+  let iyi = null;
+  let engel = null;
+  let zamanBitti = false;
+  const seriSira = [...tarifler].sort((a, b) => a.bek + a.toplam - b.bek - b.toplam);
+  let gec = 0;
+  let bek = 0;
+  const seriIsler = [];
+  for (const y of seriSira) {
+    if (gec > y.bek) break;
+    bek += gec;
+    for (const b of y.bloklar) {
+      let an = -gec - b.boy;
+      for (const a of b.adimlar) {
+        seriIsler.push({ ...a, bas: an, son: an + a.birim, ...(a.tur === 'firin' && { firin: 0 }) });
+        an += a.birim;
+      }
+      gec += b.boy;
+    }
+  }
+  if (gec === tarifler.reduce((n, y) => n + y.toplam, 0)) iyi = { gec, bek, isler: seriIsler };
+
+  function suresiVar(son) {
+    if (performance.now() < son) return true;
+    if (son === bitis) zamanBitti = true;
+    return false;
+  }
+
+  function yerlestir(blok, gecis, is, devam, son) {
+    if (!suresiVar(son)) return false;
+    if (is === blok.adimlar.length) return devam();
+    const a = blok.adimlar[is];
+    const x = { ...a, bas: gecis, son: gecis + a.birim };
+    const adet = a.tur === 'firin' ? ayar.firin : 1;
+    let bosDenenmis = false;
+    for (let f = 0; f < adet; f++) {
+      if (x.tur === 'firin') {
+        x.firin = f;
+        if (!dolu.some(y => y.tur === 'firin' && y.firin === f)) {
+          if (bosDenenmis) continue;
+          bosDenenmis = true;
+        }
+      }
+      const sorun = kaynakEngeli(x, dolu, ayar);
+      if (sorun) {
+        if (!engel || sorun.tur === 'derece') engel = { ...sorun, adim: { ...x } };
+        continue;
+      }
+      dolu.push({ ...x });
+      const dur = yerlestir(blok, x.son, is + 1, devam, son);
+      dolu.pop();
+      if (dur) return true;
+    }
+    return false;
+  }
+
+  function dene(sira, son, kesin, ilkBul) {
+    function yemekKur(yi, gec, bek) {
+      if (!suresiVar(son)) return true;
+      if (iyi && (gec > iyi.gec || (gec === iyi.gec && bek >= iyi.bek))) return false;
+      if (yi === sira.length) {
+        iyi = { gec, bek, isler: [...dolu] };
+        return ilkBul || (gec === alt && bek === 0);
+      }
+      const y = sira[yi];
+      function blokKur(bi, ust, altta, toplamBek) {
+        if (bi === y.bloklar.length) return yemekKur(yi + 1, altta, toplamBek);
+        const b = y.bloklar[bi];
+        const hedef = iyi ? iyi.gec - (toplamBek >= iyi.bek ? adim : 0) : ufuk;
+        const enErken = Math.max(-hedef + b.oncesi + b.boy, bi === 0 ? -y.bek : -Infinity);
+        for (let sonAn = ust; sonAn >= enErken && suresiVar(son); sonAn -= adim) {
+          let oturdu = false;
+          const bas = sonAn - b.boy;
+          const dur = yerlestir(b, bas, 0, () => {
+            if (!kesin && oturdu) return false;
+            oturdu = true;
+            return blokKur(bi + 1, bas, Math.max(altta, -bas), bi === 0 ? toplamBek - sonAn : toplamBek);
+          }, son);
+          if (dur || (!kesin && oturdu)) return dur;
+        }
+        return false;
+      }
+      return blokKur(0, 0, gec, bek);
+    }
+    return yemekKur(0, 0, 0);
+  }
+
+  const sira = [...tarifler].sort((a, b) => a.bek - b.bek || b.toplam - a.toplam);
+  if (!rastgele) {
+    if (!baslangic || !iyi) dene(sira, bitis, true, baslangic);
+  } else {
+    const hizliSon = performance.now() + sure;
+    if (sira.length <= 7) {
+      function sirala(kalan, secilen) {
+        if (!suresiVar(hizliSon)) return true;
+        if (!kalan.length) return dene(secilen, hizliSon, false, false);
+        return kalan.some((y, i) => sirala(kalan.filter((_, j) => j !== i), [...secilen, y]));
+      }
+      sirala(sira, []);
+    } else {
+      dene(sira, hizliSon, false, false);
+      for (let i = 0; i < 256 && suresiVar(hizliSon) && !(iyi?.gec === alt && iyi?.bek === 0); i++) {
+        dene(rastgele.karistir(sira), hizliSon, false, false);
+      }
+    }
+    if (!(iyi?.gec === alt && iyi?.bek === 0) && sira.length <= 7) dene(sira, bitis, true, false);
+  }
+  return { iyi, engel, zamanBitti, enIyi: !zamanBitti && (sira.length <= 7 || (iyi?.gec === alt && iyi?.bek === 0)) };
+}
+
+function seri(tarifler) {
+  let bek = 0;
+  const ekler = [];
+  for (const y of [...tarifler].sort((a, b) => a.bek - b.bek || b.toplam - a.toplam)) {
+    if (y.bek < bek) ekler.push({ yemek: y.yemek, bek: bek / 100 });
+    bek += y.toplam;
+  }
+  return ekler;
+}
+
+function oneriBul(tarifler, ayar, engel, bitis) {
+  const ekler = seri(tarifler);
+  const ust = tarifler.reduce((n, y) => n + y.toplam, 0);
+  const sira = [...new Set([engel?.adim.yemek, engel?.diger.yemek, ...tarifler.map(y => y.yemek)])]
+    .filter(i => i !== undefined);
+  let tek = null;
+  const olcek = tarifler.reduce((n, y) => y.bloklar.reduce((m, b) =>
+    b.adimlar.reduce((l, a) => ebob(l, a.birim), m), ebob(n, y.bek)), 100);
+  for (const i of sira) {
+    if (performance.now() >= bitis) break;
+    const asama = Math.max(1, Math.floor((ust - tarifler[i].bek) / olcek) + 1);
+    const dene = n => ara(tarifler.map((x, j) => i === j ? { ...x, bek: x.bek + n * olcek } : x),
+      ayar, bitis, 0, true);
+    let az = 1;
+    let cok = Math.min(asama, tek ? (tek.bek * 100 - tarifler[tek.yemek].bek) / olcek - 1 : asama);
+    if (cok < az || !dene(cok).iyi) continue;
+    let bulunan = cok;
+    while (az < cok && performance.now() < bitis) {
+      const orta = Math.floor((az + cok) / 2);
+      const sonuc = dene(orta);
+      if (sonuc.iyi) {
+        bulunan = orta;
+        cok = orta;
+      } else if (sonuc.zamanBitti) break;
+      else az = orta + 1;
+    }
+    tek = { yemek: i, bek: (tarifler[i].bek + bulunan * olcek) / 100 };
+  }
+  // Giriş kutusunun aralığı dışında kalan süreler uygulanamaz.
+  const uygulanabilir = tek && tek.bek <= 1440 ? [tek] : ekler.every(x => x.bek <= 1440) ? ekler : [];
+  return uygulanabilir;
+}
+
+function planla({ yemekler, sofra, ayar }, { tohum = 31, sinir = 300 } = {}) {
+  const bas = performance.now();
+  if (!yemekler.length) return { durum: 'bos' };
+  if (ayar.firin === 0) {
+    const yemek = yemekler.findIndex(y => y.adimlar.some(a => a.tur === 'firin'));
+    if (yemek >= 0) return { durum: 'cakis', engel: { tur: 'firinYok', adim: { yemek } }, firinEkle: true };
+  }
+  const tarifler = hazirla(yemekler);
+  const ilkSure = yemekler.length > 7 ? 0.66 : 0.25;
+  const sonuc = ara(tarifler, ayar, bas + sinir * 0.66, sinir * ilkSure, false, rast(tohum));
+  if (!sonuc.iyi) {
+    const belirsiz = sonuc.zamanBitti || yemekler.length > 7;
+    const ekler = oneriBul(tarifler, ayar, sonuc.engel, bas + sinir);
+    return { durum: belirsiz ? 'arama' : 'cakis', engel: sonuc.engel, ekler };
+  }
+  const isler = sonuc.iyi.isler.map(({ birim, bas, son, ...a }) => ({
+    ...a, bas: sofra + bas * dk / 100, son: sofra + son * dk / 100, id: `${a.yemek}-${a.sira}`,
+  })).sort((a, b) => a.bas - b.bas || a.yemek - b.yemek);
+  return { durum: 'plan', sofra, bas: isler[0].bas, isler, enIyi: sonuc.enIyi };
+}
+
+function enErkenSofra(plan, simdi) {
+  return plan.sofra + Math.max(0, Math.ceil((simdi - plan.bas) / dk)) * dk;
+}
+
+return { dk, turler, mutfak, sureOku, yerelSofra, kaynakEngeli, planla, enErkenSofra };
+})();
+const M2_kayit_js = (() => {
+const { dk, mutfak, sureOku, turler } = M1_plan_js;
+
+const tamsayi = (x, ilk, az, cok) => Number.isInteger(x) && x >= az && x <= cok ? x : ilk;
+const yazi = (x, ilk, boy = 80) => typeof x === 'string' && x.trim() ? x.trim().slice(0, boy) : ilk;
+const an = x => Number.isSafeInteger(x) && x > 0 && x < 8.64e15;
+
+function ayarDuzelt(x) {
+  return {
+    goz: tamsayi(x?.goz, mutfak.goz, 1, 6), firin: tamsayi(x?.firin, mutfak.firin, 0, 2),
+    yer: tamsayi(x?.yer, mutfak.yer, 1, 12), fark: tamsayi(x?.fark, mutfak.fark, 0, 100),
+    kisi: tamsayi(x?.kisi, mutfak.kisi, 1, 4),
+  };
+}
+
+function sofraDuzelt(x, varsayilan) {
+  const liste = Array.isArray(x?.yemekler) ? x.yemekler : [];
+  const yemekler = liste.flatMap(y => {
+    if (!y || typeof y.ad !== 'string' || !y.ad.trim() || !Array.isArray(y.adimlar)) return [];
+    const adimlar = y.adimlar.flatMap(a => {
+      if (!a || !turler.includes(a.tur)) return [];
+      const sure = sureOku(a.sure);
+      const ad = yazi(a.ad, '');
+      if (!ad || sure === null) return [];
+      return [{ ad, sure, tur: a.tur, ...(a.tur === 'firin' && { derece: tamsayi(a.derece, 180, 30, 350) }) }];
+    });
+    return adimlar.length ? [{ ad: yazi(y.ad, ''), bek: sureOku(y.bek, true) ?? 10, adimlar }] : [];
+  });
+  return {
+    ad: yazi(x?.ad, varsayilan.ad), sofra: an(x?.sofra) ? x.sofra : varsayilan.sofra,
+    ayar: ayarDuzelt(x?.ayar), yemekler, ...(x?.ornek === true && { ornek: true }),
+  };
+}
+
+function oturumDuzelt(x, taslak) {
+  if (!x || !an(x.sofra) || !Array.isArray(x.isler) || !x.isler.length) return null;
+  const toplam = taslak.yemekler.reduce((n, y) => n + y.adimlar.length, 0);
+  if (x.isler.length !== toplam || x.sofra < taslak.sofra) return null;
+  const ids = new Set();
+  const isler = [];
+  for (const a of x.isler) {
+    const tarif = taslak.yemekler[a?.yemek]?.adimlar[a?.sira];
+    if (!tarif || !Number.isInteger(a.yemek) || !Number.isInteger(a.sira) || !an(a.bas) || !an(a.son) ||
+        a.id !== `${a.yemek}-${a.sira}` || ids.has(a.id) || a.son - a.bas !== Math.round(tarif.sure * dk) ||
+        !['bekliyor', 'suruyor', 'bitti'].includes(a.durum)) return null;
+    if (tarif.tur === 'firin' && tamsayi(a.firin, -1, 0, taslak.ayar.firin - 1) < 0) return null;
+    ids.add(a.id);
+    isler.push({ ...tarif, id: a.id, yemek: a.yemek, sira: a.sira, bas: a.bas, son: a.son, durum: a.durum,
+      ...(tarif.tur === 'firin' && { firin: a.firin }), ...(a.caldi === true && { caldi: true }),
+      ...(a.durum === 'suruyor' && an(a.basSofra) && a.basSofra >= taslak.sofra && a.basSofra <= x.sofra && { basSofra: a.basSofra }) });
+  }
+  const adimlar = new Map(isler.map(a => [a.id, a]));
+  if (isler.some(a => a.sira > 0 && a.durum !== 'bekliyor' && adimlar.get(`${a.yemek}-${a.sira - 1}`).durum !== 'bitti')) return null;
+  return { sofra: x.sofra, isler };
+}
+
+function kayitDuzelt(veri, ilk, simdi) {
+  const idler = new Set();
+  function kayit(x) {
+    if (typeof x?.id !== 'string' || !/^[a-z0-9-]{1,80}$/i.test(x.id) || idler.has(x.id)) return [];
+    idler.add(x.id);
+    return [{ ...sofraDuzelt(x, ilk), id: x.id }];
+  }
+  const sofralar = Array.isArray(veri?.sofralar) ? veri.sofralar.flatMap(kayit) : [];
+  const taslak = veri?.taslak && typeof veri.taslak === 'object' ? sofraDuzelt(veri.taslak, ilk) : ilk;
+  const gecici = veri?.silinen;
+  const silinen = gecici?.son > simdi && gecici.son <= simdi + 6000 ? kayit(gecici.sofra)[0] : null;
+  return {
+    dil: veri?.dil === 'en' ? 'en' : 'tr', sessiz: veri?.sessiz === true, taslak, sofralar,
+    secili: sofralar.some(x => x.id === veri.secili) ? veri.secili : null,
+    oturum: oturumDuzelt(veri?.oturum, taslak),
+    silinen: silinen ? { sofra: silinen, son: gecici.son, secili: gecici.secili === true } : null,
+    bildirimler: Array.isArray(veri?.bildirimler) ? [...new Set(veri.bildirimler.filter(x =>
+      typeof x === 'string' && /^hepsi-sicak-(?:basla|\d+-\d+)$/.test(x)))] : [],
+  };
+}
+
+return { ayarDuzelt, sofraDuzelt, kayitDuzelt };
+})();
+const M3_mutfak_js = (() => {
+const { dk, kaynakEngeli } = M1_plan_js;
+
+const baslamaSirasi = isler => [...isler].sort((a, b) => a.bas - b.bas);
+
+function mutfakNotu({ kabuk, bildirim, uyanik }) {
+  if (kabuk) return bildirim === true ? 'bildirimAcik' : bildirim === false ? 'bildirimHata' : '';
+  return uyanik ? 'ekranAcik' : '';
+}
+
+function oturumAc(plan) {
+  return { sofra: plan.sofra, isler: plan.isler.map(a => ({ ...a, durum: 'bekliyor' })) };
+}
+
+function baslayabilir(a, biten, suren, ayar, an) {
+  return a.durum === 'bekliyor' &&
+    (a.sira === 0 || biten.has(`${a.yemek}-${a.sira - 1}`)) &&
+    !kaynakEngeli({ ...a, bas: an, son: Infinity }, suren, ayar);
+}
+
+function uygunIsler(oturum, ayar, simdi) {
+  const suren = oturum.isler.filter(a => a.durum === 'suruyor').map(x => ({ ...x, son: Infinity }));
+  const biten = new Set(oturum.isler.filter(a => a.durum === 'bitti').map(a => a.id));
+  return baslamaSirasi(oturum.isler).filter(a => a.bas <= simdi && baslayabilir(a, biten, suren, ayar, simdi));
+}
+
+function sonrakiBildirimIsi(oturum, ayar, simdi) {
+  if (!oturum) return null;
+  const suren = oturum.isler.filter(a => a.durum === 'suruyor').map(x => ({ ...x, son: Infinity }));
+  const biten = new Set(oturum.isler.filter(a => a.durum === 'bitti').map(a => a.id));
+  return baslamaSirasi(oturum.isler).find(a => a.bas > simdi && baslayabilir(a, biten, suren, ayar, a.bas)) ?? null;
+}
+
+function isDegistir(oturum, id, islem, simdi, ayar) {
+  if (!oturum) return oturum;
+  const a = oturum.isler.find(x => x.id === id);
+  if (!a || (islem === 'basla' && !uygunIsler(oturum, ayar, simdi).includes(a)) ||
+      (islem === 'bitir' && a.durum !== 'suruyor')) return oturum;
+  const basliyor = islem === 'basla';
+  const fark = Math.max(0, simdi - (basliyor ? a.bas : a.son));
+  // Süren başka işlerin gecikmesi sofrayı zaten kaydırdıysa aynı gecikmeyi bir daha ekleme.
+  const onceki = !basliyor && a.basSofra !== undefined ? Math.max(0, oturum.sofra - a.basSofra) : 0;
+  const kayma = Math.max(0, fark - onceki);
+  const sofra = oturum.sofra + kayma;
+  return {
+    sofra,
+    isler: baslamaSirasi(oturum.isler.map(x => {
+      if (x === a && !basliyor) {
+        const { basSofra: _, ...biten } = x;
+        return { ...biten, durum: 'bitti' };
+      }
+      if (x === a) return { ...x, bas: simdi, son: simdi + Math.round(x.sure * dk), durum: 'suruyor', basSofra: sofra };
+      return x.durum === 'bekliyor' && kayma ? { ...x, bas: x.bas + kayma, son: x.son + kayma } : x;
+    })),
+  };
+}
+
+function sayac(ms, m) {
+  if (ms >= dk) return m('dakika', Math.floor(ms / dk));
+  return m('saniye', Math.min(59, Math.max(0, Math.ceil(ms / 1000))));
+}
+
+return { baslamaSirasi, mutfakNotu, oturumAc, uygunIsler, sonrakiBildirimIsi, isDegistir, sayac };
+})();
+const M4_ornek_js = (() => {
+const { dk, mutfak } = M1_plan_js;
+
+function ornekSofra(dil, simdi) {
+  const d = new Date(simdi);
+  d.setHours(19, 0, 0, 0);
+  if (+d - simdi < 120 * dk) d.setDate(d.getDate() + 1);
+  const en = dil === 'en';
+  const a = (tr, ing, tur, sure, derece) => ({ ad: en ? ing : tr, tur, sure, ...(derece && { derece }) });
+  const y = (tr, ing, bek, adimlar) => ({ ad: en ? ing : tr, bek, adimlar });
+  return { sofra: +d, ad: en ? 'Sample dinner' : 'Örnek sofra', ornek: true, ayar: { ...mutfak }, yemekler: [
+    y('Pilav', 'Rice', 10, [a('Pirinci hazırla', 'Prepare the rice', 'hazirlik', 8),
+      a('Pilavı pişir', 'Cook the rice', 'ocak', 18), a('Pilavı dinlendir', 'Rest the rice', 'bekleme', 10)]),
+    y('Fırında tavuk', 'Oven chicken', 10, [a('Tavuğu hazırla', 'Prepare the chicken', 'hazirlik', 15),
+      a('Tavuğu fırına ver', 'Roast the chicken', 'firin', 45, 190), a('Tavuğu dinlendir', 'Rest the chicken', 'bekleme', 8)]),
+    y('Zeytinyağlı fasulye', 'Green beans', 20, [a('Fasulyeyi ayıkla', 'Trim the beans', 'hazirlik', 12),
+      a('Fasulyeyi pişir', 'Cook the beans', 'ocak', 30)]),
+    y('Çorba', 'Soup', 10, [a('Sebzeleri doğra', 'Chop the vegetables', 'hazirlik', 10),
+      a('Çorbayı pişir', 'Cook the soup', 'ocak', 25)]),
+  ] };
+}
+
+return { ornekSofra };
+})();
+const M5_sozler_js = (() => {
+const sozler = {
+  tr: {
+    tamBaslik: 'Tam sürüm', tamBaslikSite: 'Uygulama',
+    satinAl: 'Satın al', satinAlSite: 'Uygulaması çıksın',
+    tamSoz: 'Sınırsız sofra kaydet ve her sofraya dilediğin kadar yemek ekle. Bir kez ödersin.',
+    tamSozSite: 'Sınırsız sofra ve yemek telefon uygulamasında olacak. Uygulama henüz çıkmadı.',
+    geriYukle: 'Satın aldıysam geri yükle',
+    magazaYok: 'Mağazaya ulaşılamadı. Tekrar dene.',
+    satinYok: 'Bu hesapta satın alma bulunamadı.',
+    satinBekle: 'Onay bekleniyor. Onaylanınca kendiliğinden açılır.',
+    urun: 'Hepsi Sıcak', araclar: 'Sofra araçları', sofralar: 'Sofralar', dilDegistir: 'İngilizceye geç',
+    sofraSaati: 'Sofra saati', ornek: 'Örnek süreler, kendi tarifine göre düzelt.',
+    mutfakAyarlari: 'Mutfağı ayarla', yemekler: 'Yemekler', yemekEkle: 'Yemek ekle',
+    bos: 'İlk yemeği ekle, sonra adımlarını yaz.', zaman: 'Zaman çizelgesi',
+    planBos: 'Plan hazır olduğunda adımlar burada görünür.', isler: 'Saat saat işler',
+    paylas: 'Paylaş', mutfaga: 'Mutfağa geç', mutfak: 'Mutfak', cik: 'Plana dön',
+    ekranAcik: 'Ekran açık kalır.',
+    surenler: 'Süren işler', siradaki: 'Sıradaki işler',
+    silindi: 'Sofra silindi.', geriAl: 'Geri al', kapat: 'Kapat',
+    kaydet: 'Kaydet', uygula: 'Uygula', vazgec: 'Vazgeç', sil: 'Sil',
+    gun: 'Gün', saat: 'Saat', ad: 'Yemek adı', bek: 'Sofrayı en çok ne kadar bekler?',
+    sure: 'Süre (dakika)', dereceAlan: 'Fırın derecesi (°C)', dakika: n => `${n} dk`, saniye: n => `${n} sn`, ses: 'Ses',
+    isYeri: tur => ({ hazirlik: 'hazırlık', ocak: 'ocakta', firin: 'fırında', bekleme: 'bekliyor' })[tur],
+    hazirlik: 'Hazırlık', ocak: 'Ocak', firin: 'Fırın', bekleme: 'Bekleme',
+    ayarGoz: 'Ocak gözü (1–6)', ayarFirin: 'Fırın sayısı (0–2)', ayarYer: 'Fırın başına yemek (1–12)',
+    ayarFark: 'Derece farkı (0–100 °C)', ayarKisi: 'Kişi sayısı (1–4)',
+    ayarHata: 'Her alana belirtilen aralıkta bir tam sayı yaz.',
+    gecersizSaat: 'Bu gün ve saat seçilemiyor. Başka bir saat yaz.',
+    sureIpucu: '90, 1:30 veya 1 sa 30 dk yazabilirsin.',
+    sureHata: 'Geçerli bir süre yaz. Üst sınır 24 saat.',
+    dereceHata: '30 ile 350 arasında bir tam sayı yaz.',
+    eksikAd: 'Bir ad yaz.', adimEkle: 'Adım ekle', adimAdi: 'Adım adı',
+    adimTuru: 'Adım türü', adimNo: n => `${n}. adım`, yukari: 'Yukarı taşı', asagi: 'Aşağı taşı',
+    adimSil: 'Adımı sil', yemekSil: 'Yemeği sil', yemekDuzenle: 'Yemeği düzenle',
+    kayitAdi: 'Sofra adı', ac: 'Aç', cogalt: 'Çoğalt', yeniSofra: 'Yeni sofra',
+    isimsiz: 'Yeni sofra', kopya: ad => `${ad} (kopya)`, kaydedildi: 'Sofra kaydedildi.',
+    kayitHata: 'Bu cihaz kaydı saklayamadı.', kayitBos: 'Henüz kayıtlı sofra yok.',
+    yemekSinir: 'Dört yemekten fazlasını eklemek için Tam sürümü aç.', yemekSinirSite: 'Burada bir sofraya dört yemek eklenir.',
+    sofraSinir: 'Birden fazla sofra kaydetmek için Tam sürümü aç.', sofraSinirSite: 'Burada tek sofra kaydedilir.',
+    tam: 'Tam sürümü aç', tamSite: 'Telefon uygulaması', satinHata: 'Satın alma tamamlanmadı.', satinHataSite: 'Not ettim, teşekkürler.', tamAcildi: 'Tam sürüm açıldı.',
+    planVar: (n, saat) => `${n} iş, başlangıç ${saat}`,
+    cakis: 'Mutfakta çakışma var', arama: 'Bu sürede plan bulunamadı',
+    derece: (a, b, fark) => `${a} ile ${b} aynı fırına sığmıyor. Aralarında ${fark} °C fark var.`,
+    firinDolu: (a, b) => `${a} ile ${b} aynı saate geldiğinde fırında boş yer kalmıyor.`,
+    ocakDolu: (a, b) => `${a} ile ${b} aynı saate geldiğinde boş ocak gözü kalmıyor.`,
+    hazirlikDolu: (a, b) => `${a} ile ${b} için aynı anda yeterli kişi yok.`,
+    firinYok: a => `${a} için fırın gerekiyor. Mutfakta fırın sayısı sıfır.`,
+    firinEkle: 'Bir fırın ekle',
+    cakisGenel: 'Bu adımlar, yemeklerin bekleme sınırları içinde yerleşmedi.',
+    aramaGenel: 'Yemeklerin bekleme sürelerini veya mutfak ayarlarını değiştirip tekrar dene.',
+    bekUygula: 'Bekleme sürelerini uygula',
+    beklesin: (ad, n) => `${ad} en çok ${n} dakika bekleyebilir.`,
+    gecPlan: 'Başlama saati geçti',
+    gecMetin: (bas, sofra) => `Bu planla ${bas} saatinde başlaman gerekirdi. En erken sofra saati ${sofra}.`,
+    gecYaklasik: (bas, sofra) => `Bu planın başlangıcı ${bas} idi. Planı ${sofra} saatine kaydırabilirsin.`,
+    gecUygula: saat => `Sofrayı ${saat} saatine al`,
+    basla: 'Başla', oldu: 'Oldu', kaldi: 'kaldı', sonraBasla: 'sonra başlayacaksın', sureKaldi: s => `${s} kaldı`, bekleniyor: 'İlk fırsatı bekle', bitti: 'Sofra hazır',
+    sureDoldu: 'Süre doldu', simdiBasla: 'Şimdi başla', firinAd: n => `${n}. fırında`,
+    sofraMetin: saat => `Sofra saati ${saat}`, kaydi: (n, saat) => `Sofra ${n} dakika kaydı, ${saat}.`,
+    planaDon: 'Sofrayı gör', durdur: 'Mutfak hâlini bitir', devam: 'Mutfağa dön', tekrar: 'Plana dön',
+    oturumMetin: 'Sayaçları sürdürmek için mutfağa dön.',
+    mutfakIsleri: 'İşler', bildirimAcik: 'Telefon kilitliyken de haber verir.',
+    bildirimHata: 'Uyarı almak için iPhone Ayarları’ndan bildirimlere izin ver.',
+    bildirimBasla: 'Sıradaki işe başla', bildirimBitti: 'Süre doldu',
+    yaziPaylas: 'Yazı olarak gönder', resimPaylas: 'Resim olarak gönder', kopyala: 'Yazıyı seç',
+    paylasHata: 'Plan gönderilemedi. Yeniden dene veya yazıyı seç.',
+    kopyalandi: 'Plan kopyalandı.', indi: 'Plan resmi indirildi.',
+  },
+  en: {
+    tamBaslik: 'Full version', tamBaslikSite: 'Phone app',
+    satinAl: 'Buy', satinAlSite: 'Make it an app',
+    tamSoz: 'Save unlimited dinners and add as many dishes as you like to each one. Pay once.',
+    tamSozSite: 'Unlimited dinners and dishes will be in the phone app. It is not out yet.',
+    geriYukle: 'Restore purchase',
+    magazaYok: 'Could not reach the store. Try again.',
+    satinYok: 'No purchase was found on this account.',
+    satinBekle: 'Approval is pending. The full version unlocks automatically after approval.',
+    urun: 'All Hot', araclar: 'Dinner tools', sofralar: 'Dinners', dilDegistir: 'Switch to Turkish',
+    sofraSaati: 'Serve at', ornek: 'Sample times. Adjust them to match your recipes.',
+    mutfakAyarlari: 'Set up kitchen', yemekler: 'Dishes', yemekEkle: 'Add dish',
+    bos: 'Add your first dish, then enter its steps.', zaman: 'Timeline',
+    planBos: 'Your steps will appear here when the plan is ready.', isler: 'Schedule',
+    paylas: 'Share', mutfaga: 'Go to kitchen', mutfak: 'Kitchen', cik: 'Back to plan',
+    ekranAcik: 'The screen stays on.',
+    surenler: 'In progress', siradaki: 'Up next',
+    silindi: 'Dinner deleted.', geriAl: 'Undo', kapat: 'Close',
+    kaydet: 'Save', uygula: 'Apply', vazgec: 'Cancel', sil: 'Delete',
+    gun: 'Date', saat: 'Time', ad: 'Dish name', bek: 'How long can it wait before serving?',
+    sure: 'Duration (minutes)', dereceAlan: 'Oven temperature (°C)', dakika: n => `${n} min`, saniye: n => `${n} sec`, ses: 'Sound',
+    isYeri: tur => ({ hazirlik: 'prep', ocak: 'on the stove', firin: 'in the oven', bekleme: 'resting' })[tur],
+    hazirlik: 'Prep', ocak: 'Stovetop', firin: 'Oven', bekleme: 'Rest',
+    ayarGoz: 'Burners (1–6)', ayarFirin: 'Ovens (0–2)', ayarYer: 'Dishes per oven (1–12)',
+    ayarFark: 'Temperature tolerance (0–100 °C)', ayarKisi: 'Cooks (1–4)',
+    ayarHata: 'Enter a whole number in each stated range.',
+    gecersizSaat: 'This date and time are unavailable. Enter another time.',
+    sureIpucu: 'Try 90, 1:30 or 1 h 30 min.',
+    sureHata: 'Enter a valid duration up to 24 hours.',
+    dereceHata: 'Enter a whole number from 30 to 350.',
+    eksikAd: 'Enter a name.', adimEkle: 'Add step', adimAdi: 'Step name',
+    adimTuru: 'Step type', adimNo: n => `Step ${n}`, yukari: 'Move up', asagi: 'Move down',
+    adimSil: 'Delete step', yemekSil: 'Delete dish', yemekDuzenle: 'Edit dish',
+    kayitAdi: 'Dinner name', ac: 'Open', cogalt: 'Duplicate', yeniSofra: 'New dinner',
+    isimsiz: 'New dinner', kopya: ad => `${ad} (copy)`, kaydedildi: 'Dinner saved.',
+    kayitHata: 'This device could not save the dinner.', kayitBos: 'No saved dinners yet.',
+    yemekSinir: 'Unlock Full to add more than four dishes.', yemekSinirSite: 'Here a dinner can have four dishes.',
+    sofraSinir: 'Unlock Full to save more than one dinner.', sofraSinirSite: 'Here you can save one dinner.',
+    tam: 'Unlock Full', tamSite: 'Phone app', satinHata: 'Purchase did not complete.', satinHataSite: 'Noted, thank you.', tamAcildi: 'Full unlocked.',
+    planVar: (n, saat) => `${n} steps, starting at ${saat}`,
+    cakis: 'Kitchen conflict', arama: 'No plan found in time',
+    derece: (a, b, fark) => `${a} and ${b} cannot share an oven. Their temperatures differ by ${fark} °C.`,
+    firinDolu: (a, b) => `${a} and ${b} overlap when the oven has no room left.`,
+    ocakDolu: (a, b) => `${a} and ${b} overlap when all the burners are busy.`,
+    hazirlikDolu: (a, b) => `There are too few cooks to work on ${a} and ${b} at the same time.`,
+    firinYok: a => `${a} needs an oven. The kitchen has zero ovens.`,
+    firinEkle: 'Add one oven',
+    cakisGenel: 'The steps did not fit within the dishes’ waiting limits.',
+    aramaGenel: 'Change the waiting times or kitchen settings and try again.',
+    bekUygula: 'Apply waiting times',
+    beklesin: (ad, n) => `Let ${ad} wait up to ${n} minutes.`,
+    gecPlan: 'Start time has passed',
+    gecMetin: (bas, sofra) => `This plan needed to start at ${bas}. The earliest serving time is ${sofra}.`,
+    gecYaklasik: (bas, sofra) => `This plan was due to start at ${bas}. You can move dinner to ${sofra}.`,
+    gecUygula: saat => `Move dinner to ${saat}`,
+    basla: 'Start', oldu: 'Done', kaldi: 'left', sonraBasla: 'until you start', sureKaldi: s => `${s} left`, bekleniyor: 'Wait for the next step', bitti: 'Dinner is ready',
+    sureDoldu: 'Time is up', simdiBasla: 'Start now', firinAd: n => `in oven ${n}`,
+    sofraMetin: saat => `Serve at ${saat}`, kaydi: (n, saat) => `Dinner moved by ${n} minutes, to ${saat}.`,
+    planaDon: 'View dinner', durdur: 'End kitchen mode', devam: 'Return to kitchen', tekrar: 'Back to plan',
+    oturumMetin: 'Return to the kitchen to continue using your timers.',
+    mutfakIsleri: 'Tasks', bildirimAcik: 'You’ll get alerts while your phone is locked.',
+    bildirimHata: 'Allow notifications in iPhone Settings to get alerts.',
+    bildirimBasla: 'Start the next step', bildirimBitti: 'Time is up',
+    yaziPaylas: 'Send as text', resimPaylas: 'Send as image', kopyala: 'Select text',
+    paylasHata: 'The plan could not be shared. Try again or select the text.',
+    kopyalandi: 'Plan copied.', indi: 'Plan image downloaded.',
+  },
+};
+
+return { sozler };
+})();
+const M6_duzenle_js = (() => {
+const { sureOku, turler, yerelSofra } = M1_plan_js;
+
+function oge(tur, yazi = '', sinif = '') {
+  const e = document.createElement(tur);
+  if (sinif) e.className = sinif;
+  e.textContent = yazi;
+  return e;
+}
+
+function dugme(yazi, fn, sinif = '') {
+  const e = oge('button', yazi, sinif);
+  e.type = 'button';
+  if (fn) e.addEventListener('click', fn);
+  return e;
+}
+
+function alan(etiket, deger, secenek = {}) {
+  const s = oge('label', etiket, 'alan');
+  const g = oge('input');
+  Object.assign(g, { type: 'text', ...secenek, value: deger });
+  s.append(g);
+  return { s, g };
+}
+
+function gonder(yazi) {
+  const b = dugme(yazi, null, 'birincil');
+  b.type = 'submit';
+  return b;
+}
+
+function yerelParcalar(an) {
+  const d = new Date(an);
+  const iki = n => String(n).padStart(2, '0');
+  return { gun: `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`,
+    saat: `${iki(d.getHours())}:${iki(d.getMinutes())}` };
+}
+
+function formKur(doldur) {
+  const f = oge('form');
+  f.noValidate = true;
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const hata = doldur();
+    if (hata) {
+      const [g, metin] = hata;
+      document.getElementById('pencere-hata').textContent = metin;
+      g.setAttribute('aria-invalid', 'true');
+      g.focus();
+    }
+  });
+  f.addEventListener('input', e => {
+    e.target.removeAttribute('aria-invalid');
+    document.getElementById('pencere-hata').textContent = '';
+  });
+  return f;
+}
+
+function saatFormu(m, an, uygula) {
+  const { gun, saat } = yerelParcalar(an);
+  const d = alan(m('gun'), gun, { type: 'date' });
+  const s = alan(m('saat'), saat, { type: 'time' });
+  const f = formKur(() => {
+    const yeni = yerelSofra(d.g.value, s.g.value);
+    if (yeni === null) return [d.g.value ? s.g : d.g, m('gecersizSaat')];
+    uygula(d.g.value === gun && s.g.value === saat ? an : yeni);
+  });
+  const satir = oge('div', '', 'alanlar');
+  satir.append(d.s, s.s);
+  f.append(satir, gonder(m('uygula')));
+  return f;
+}
+
+function ayarFormu(m, ayar, uygula) {
+  const kurallar = [['goz', 'ayarGoz', 1, 6], ['firin', 'ayarFirin', 0, 2], ['yer', 'ayarYer', 1, 12],
+    ['fark', 'ayarFark', 0, 100], ['kisi', 'ayarKisi', 1, 4]];
+  const satir = oge('div', '', 'alanlar');
+  const alanlar = kurallar.map(([ad, etiket, min, max]) => {
+    const { s, g } = alan(m(etiket), ayar[ad], { type: 'number', min, max, step: 1 });
+    satir.append(s);
+    return { ad, g, min, max };
+  });
+  const f = formKur(() => {
+    const yeni = {};
+    for (const { ad, g, min, max } of alanlar) {
+      const n = g.valueAsNumber;
+      if (!Number.isInteger(n) || n < min || n > max) return [g, m('ayarHata')];
+      yeni[ad] = n;
+    }
+    uygula(yeni);
+  });
+  f.append(satir, gonder(m('uygula')));
+  return f;
+}
+
+function yemekFormu(m, yemek, uygula, sil) {
+  const ad = alan(m('ad'), yemek?.ad ?? '', { maxLength: 80, required: true });
+  const bek = alan(m('bek'), yemek?.bek ?? 10, { inputMode: 'text' });
+  const liste = oge('div', '', 'adimlar');
+  const satirlar = [];
+  const f = formKur(() => {
+    if (!ad.g.value.trim()) return [ad.g, m('eksikAd')];
+    const bekSure = sureOku(bek.g.value, true);
+    if (bekSure === null) return [bek.g, m('sureHata')];
+    const adimlar = [];
+    for (const { ad, sure, tur, derece } of satirlar) {
+      if (!ad.value.trim()) return [ad, m('eksikAd')];
+      const dakika = sureOku(sure.value);
+      if (dakika === null) return [sure, m('sureHata')];
+      const is = { ad: ad.value.trim(), sure: dakika, tur: tur.value };
+      if (is.tur === 'firin') {
+        is.derece = derece.valueAsNumber;
+        if (!Number.isInteger(is.derece) || is.derece < 30 || is.derece > 350) return [derece, m('dereceHata')];
+      }
+      adimlar.push(is);
+    }
+    uygula({ ad: ad.g.value.trim(), bek: bekSure, adimlar });
+  });
+
+  function numarala() {
+    for (const [i, s] of satirlar.entries()) {
+      s.baslik.textContent = m('adimNo', i + 1);
+      s.yukari.disabled = i === 0;
+      s.asagi.disabled = i === satirlar.length - 1;
+      s.sil.disabled = satirlar.length === 1;
+    }
+  }
+
+  function ekle(is, odak) {
+    const kok = oge('fieldset', '', 'adim-form');
+    const baslik = oge('legend');
+    const ad = alan(m('adimAdi'), is?.ad ?? '', { maxLength: 80, required: true });
+    const sure = alan(m('sure'), is?.sure ?? '', { placeholder: '45' });
+    const sec = oge('label', m('adimTuru'), 'alan');
+    const tur = oge('select');
+    for (const t of turler) tur.add(new Option(m(t), t));
+    tur.value = is?.tur ?? 'hazirlik';
+    sec.append(tur);
+    const derece = alan(m('dereceAlan'), is?.derece ?? 180, { type: 'number', min: 30, max: 350 });
+    const goster = () => { derece.s.hidden = tur.value !== 'firin'; };
+    tur.addEventListener('change', goster);
+    goster();
+    const s = { kok, baslik, ad: ad.g, sure: sure.g, tur, derece: derece.g };
+    function tasi(fark) {
+      const i = satirlar.indexOf(s);
+      const hedef = satirlar[i + fark];
+      if (!hedef) return;
+      [satirlar[i], satirlar[i + fark]] = [hedef, s];
+      if (fark < 0) hedef.kok.before(kok);
+      else hedef.kok.after(kok);
+      numarala();
+      ad.g.focus();
+    }
+    s.yukari = dugme(m('yukari'), () => tasi(-1));
+    s.asagi = dugme(m('asagi'), () => tasi(1));
+    s.sil = dugme(m('adimSil'), () => {
+      const i = satirlar.indexOf(s);
+      satirlar.splice(i, 1);
+      kok.remove();
+      numarala();
+      satirlar[Math.max(0, i - 1)].ad.focus();
+    });
+    const alt = oge('div', '', 'satir-dugmeleri');
+    const alanlar = oge('div', '', 'alanlar');
+    alanlar.append(sec, sure.s, derece.s);
+    alt.append(s.yukari, s.asagi, s.sil);
+    kok.append(baslik, ad.s, alanlar, alt);
+    satirlar.push(s);
+    liste.append(kok);
+    numarala();
+    if (odak) ad.g.focus();
+  }
+
+  for (const is of yemek?.adimlar ?? [null]) ekle(is, false);
+  const alt = oge('div', '', 'satir-dugmeleri kayit-satiri');
+  alt.append(gonder(m('kaydet')));
+  if (sil) alt.append(dugme(m('yemekSil'), sil));
+  f.append(ad.s, bek.s, oge('p', m('sureIpucu')), liste, dugme(m('adimEkle'), () => ekle(null, true), 'ikincil'), alt);
+  return f;
+}
+
+return { oge, dugme, alan, yerelParcalar, saatFormu, ayarFormu, yemekFormu };
+})();
+const M7_paylas_js = (() => {
+const { resimYap } = M0_cekirdek_js;
+
+function paylasimSatirlari(taslak, plan, m, tarih, etiket) {
+  const gruplar = new Map();
+  for (const is of plan.isler) {
+    const zaman = tarih(is.bas);
+    if (!gruplar.has(zaman)) gruplar.set(zaman, []);
+    gruplar.get(zaman).push(`${taslak.yemekler[is.yemek].ad}, ${is.ad} (${etiket(is)})`);
+  }
+  return [taslak.ad, m('sofraMetin', tarih(plan.sofra)), '',
+    ...[...gruplar].flatMap(([zaman, isler]) => [zaman, ...isler, ''])];
+}
+
+function planResmi(satirlar) {
+  const tuval = document.createElement('canvas');
+  const g = tuval.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const renk = x => css.getPropertyValue(x).trim();
+  const en = 1080;
+  const kenar = 64;
+  const satirBoy = 42;
+  const font = renk('--govde');
+  g.font = '32px ' + font;
+  const satir = [];
+  for (const metin of satirlar) {
+    let parca = '';
+    for (const harf of metin) {
+      if (g.measureText(parca + harf).width > en - 2 * kenar) {
+        satir.push(parca.trimEnd());
+        parca = '';
+      }
+      parca += harf;
+    }
+    satir.push(parca.trimStart());
+  }
+  tuval.width = en;
+  tuval.height = kenar * 2 + satirBoy * satir.length;
+  g.fillStyle = renk('--zemin');
+  g.fillRect(0, 0, en, tuval.height);
+  g.strokeStyle = renk('--lacivert');
+  g.lineWidth = 8;
+  g.strokeRect(20, 20, en - 40, tuval.height - 40);
+  g.fillStyle = renk('--koyu');
+  g.font = '32px ' + font;
+  g.textBaseline = 'top';
+  for (const [i, yazi] of satir.entries()) g.fillText(yazi, kenar, kenar + i * satirBoy);
+  return resimYap(tuval, 'hepsi-sicak.png');
+}
+
+return { paylasimSatirlari, planResmi };
+})();
+const M8_oyun_js = (() => {
+const { $, acikTut, dilSec, hazir, kabuk, kayitAc, olay, paylas, satin, sekmeAdi, sesKur, sitede, titre } = M0_cekirdek_js;
+const { ayarDuzelt, kayitDuzelt } = M2_kayit_js;
+const { dk, enErkenSofra, planla, turler } = M1_plan_js;
+const { baslamaSirasi, isDegistir, mutfakNotu, oturumAc, sayac, sonrakiBildirimIsi, uygunIsler } = M3_mutfak_js;
+const { ornekSofra } = M4_ornek_js;
+const { sozler } = M5_sozler_js;
+const { alan, ayarFormu, dugme, oge, saatFormu, yemekFormu, yerelParcalar } = M6_duzenle_js;
+const { paylasimSatirlari, planResmi } = M7_paylas_js;
+
+const dil = dilSec(sozler).dil;
+const ornek = ornekSofra(dil, Date.now());
+const kayit = kayitAc('hepsi-sicak-v1', {
+  dil, taslak: ornek, sofralar: [{ ...ornek, id: 'ornek' }], secili: 'ornek',
+}, x => kayitDuzelt(x, ornek, Date.now()), { uyar: false });
+const v = kayit.veri;
+const ses = sesKur(() => v.sessiz);
+let m = dilSec(sozler, v.dil);
+let plan = { durum: 'bos' };
+let deneme = false;
+let duyuruSure;
+let geriSure;
+let sesSure;
+let uyanik = null;
+let uyanikIstegi = false;
+let bildirimAcik = null;
+let bildirimSirasi = Promise.resolve();
+const bildirimZamanlari = new Map();
+
+const saat = an => {
+  const metin = new Intl.DateTimeFormat(m.dil, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(an);
+  return m.dil === 'tr' ? metin.replace(':', '.') : metin;
+};
+const tarih = an => new Intl.DateTimeFormat(m.dil, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(an);
+const sayi = n => new Intl.NumberFormat(m.dil, { maximumFractionDigits: 2 }).format(n);
+const saatli = (an, baz = v.taslak.sofra) => yerelParcalar(an).gun === yerelParcalar(baz).gun ? saat(an) : `${tarih(an)} ${saat(an)}`;
+const yemekAdi = i => v.taslak.yemekler[i]?.ad ?? '';
+const sec = (id, fn) => { $(id).onclick = fn; };
+const benzersiz = () => globalThis.crypto?.randomUUID?.() ?? `sofra-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+function sureSesiniCal(vurus = 0) {
+  clearTimeout(sesSure);
+  if (v.sessiz) return;
+  ses.ton(880, .1);
+  if (vurus < 8) sesSure = setTimeout(() => sureSesiniCal(vurus + 1), vurus % 3 === 2 ? 480 : 160);
+}
+
+function duyur(metin) {
+  clearTimeout(duyuruSure);
+  $('duyuru').textContent = metin;
+  duyuruSure = setTimeout(() => { $('duyuru').textContent = ''; }, 5500);
+}
+
+function yaz(ek) {
+  if (deneme) {
+    Object.assign(v, ek);
+    return true;
+  }
+  const tamam = kayit.yaz(ek);
+  if (!tamam) duyur(m('kayitHata'));
+  return tamam;
+}
+
+function pencere(baslik, icerik) {
+  $('pencere-baslik').textContent = baslik;
+  $('pencere-hata').textContent = '';
+  $('pencere-icerik').replaceChildren(icerik);
+  if (!$('pencere').open) $('pencere').showModal();
+  else $('pencere-baslik').focus({ preventScroll: true });
+}
+
+const kapat = () => $('pencere').close();
+
+function taslakDegis(ek) {
+  olay('oynadi');
+  yaz({ taslak: { ...v.taslak, ...ek } });
+  kapat();
+  planKur();
+}
+
+function etiket(is) {
+  const tur = m('isYeri', is.tur);
+  if (is.tur !== 'firin') return tur;
+  const atama = v.taslak.ayar.firin > 1 ? m('firinAd', is.firin + 1) : tur;
+  return `${atama}, ${is.derece} °C`;
+}
+
+function saatOgesi(an, metin = saat(an)) {
+  const e = oge('time', metin);
+  e.dateTime = new Date(an).toISOString();
+  return e;
+}
+
+function kilitBak(fn) {
+  if (!v.oturum) { fn(); return; }
+  const s = oge('div', '', 'satir-dugmeleri');
+  const p = oge('p', m('oturumMetin'));
+  s.append(p, dugme(m('devam'), () => { kapat(); mutfakGoster(true); }, 'birincil'),
+    dugme(m('durdur'), () => { oturumKapat(); kapat(); fn(); }));
+  pencere(m('mutfak'), s);
+}
+
+function yemekAc(i) {
+  kilitBak(() => {
+    if (i === undefined && !satin.var('tam') && v.taslak.yemekler.length >= 4) { tamAc('yemekSinir'); return; }
+    const y = v.taslak.yemekler;
+    pencere(m(i === undefined ? 'yemekEkle' : 'yemekDuzenle'), yemekFormu(m, y[i],
+      yeni => { taslakDegis({ yemekler: i === undefined ? [...y, yeni] : y.map((x, j) => j === i ? yeni : x) }); olay('bitirdi'); },
+      i === undefined ? null : () => taslakDegis({ yemekler: y.filter((_, j) => j !== i) })));
+  });
+}
+
+function planKur() {
+  plan = v.oturum ? {
+    durum: 'plan', ...v.oturum, bas: v.oturum.isler.reduce((n, x) => Math.min(n, x.bas), Infinity),
+  } : planla(v.taslak);
+  planCiz();
+}
+
+function yemekSirasi() {
+  const baslangiclar = new Map(plan.isler?.filter(a => a.sira === 0).map(a => [a.yemek, a.bas]));
+  return baslamaSirasi(v.taslak.yemekler.map((y, i) => ({ y, i, bas: baslangiclar.get(i) ?? Infinity })));
+}
+
+function planCiz() {
+  const hedef = plan.durum === 'plan' ? plan.sofra : v.taslak.sofra;
+  $('saat-ac').textContent = saat(hedef);
+  $('saat-ac').setAttribute('aria-label', `${m('sofraSaati')} ${saat(hedef)}`);
+  $('gun').textContent = tarih(hedef);
+  $('sofra-ad').textContent = v.taslak.ad;
+  $('ornek').hidden = !v.taslak.ornek;
+  $('bos').hidden = !!v.taslak.yemekler.length;
+  $('dil').textContent = m.dil === 'tr' ? 'EN' : 'TR';
+  $('ses').setAttribute('aria-pressed', String(!v.sessiz));
+  $('yemek-listesi').replaceChildren(...yemekSirasi().map(({ y, i, bas }) => {
+    const li = oge('li');
+    const b = dugme('', () => yemekAc(i), 'yemek-dugme');
+    const toplam = sayi(y.adimlar.reduce((n, a) => n + a.sure, 0));
+    b.append(oge('span', y.ad, 'yemek-adi'), oge('span', m('dakika', toplam), 'yemek-bilgi'));
+    if (Number.isFinite(bas)) {
+      const e = saatOgesi(bas);
+      e.title = saatli(bas, hedef);
+      b.append(e);
+    }
+    li.append(b);
+    return li;
+  }));
+  $('paylas-ac').disabled = plan.durum !== 'plan';
+  $('mutfaga').disabled = plan.durum !== 'plan';
+  $('mutfaga').textContent = m(v.oturum ? 'devam' : 'mutfaga');
+  grafikCiz();
+  uyariCiz();
+}
+
+function grafikCiz() {
+  const varMi = plan.durum === 'plan';
+  $('grafik-bos').hidden = varMi;
+  $('is-listesi-bolum').hidden = !varMi;
+  $('grafik').replaceChildren();
+  $('aciklama').replaceChildren();
+  $('is-listesi').replaceChildren();
+  $('plan-ozet').textContent = '';
+  if (!varMi) return;
+  const { bas, sofra } = plan;
+  const son = plan.isler.reduce((n, a) => Math.max(n, a.son), sofra);
+  const genislik = son - bas;
+  $('plan-ozet').textContent = m('planVar', plan.isler.length, saat(bas));
+  const eksen = oge('div', '', 'eksen');
+  for (const an of [bas, bas + Math.round(genislik / 2), son]) eksen.append(saatOgesi(an));
+  $('grafik').append(eksen);
+  for (const { i, y: yemek } of yemekSirasi()) {
+    const satir = oge('div');
+    satir.append(oge('div', yemek.ad, 'grafik-adi'));
+    const iz = oge('div', '', 'iz');
+    iz.setAttribute('aria-hidden', 'true');
+    for (const a of plan.isler.filter(x => x.yemek === i)) {
+      const serit = oge('span', '', a.tur);
+      serit.style.left = `${(a.bas - bas) / genislik * 100}%`;
+      serit.style.width = `${(a.son - a.bas) / genislik * 100}%`;
+      serit.title = `${saat(a.bas)}–${saat(a.son)} ${a.ad}`;
+      iz.append(serit);
+    }
+    satir.append(iz);
+    $('grafik').append(satir);
+  }
+  for (const t of turler) $('aciklama').append(oge('li', m(t), t));
+  for (const [i, a] of baslamaSirasi(plan.isler).entries()) {
+    const li = oge('li', '', i === 0 ? 'ilk-is' : '');
+    const s = oge('span', a.ad, 'is-adi');
+    s.append(oge('span', `${yemekAdi(a.yemek)}, ${etiket(a)}`, `is-yan is-rengi ${a.tur}`));
+    const an = saatOgesi(a.bas, saatli(a.bas, sofra));
+    li.append(an, s);
+    $('is-listesi').append(li);
+  }
+}
+
+function uyariCiz() {
+  const gec = !v.oturum && plan.durum === 'plan' && plan.bas < Date.now();
+  const cakis = plan.durum === 'cakis' || plan.durum === 'arama';
+  $('uyari').hidden = !gec && !cakis;
+  const b = $('uyari-uygula');
+  b.hidden = true;
+  if (gec) {
+    const hedef = enErkenSofra(plan, Date.now());
+    $('uyari-baslik').textContent = m('gecPlan');
+    $('uyari-metin').textContent = m(plan.enIyi ? 'gecMetin' : 'gecYaklasik', saatli(plan.bas), saatli(hedef));
+    b.textContent = m('gecUygula', saat(hedef));
+    b.onclick = () => taslakDegis({ sofra: enErkenSofra(plan, Date.now() + 1000) });
+    b.hidden = false;
+  } else if (cakis) {
+    const e = plan.engel;
+    const a = yemekAdi(e?.adim.yemek);
+    const d = yemekAdi(e?.diger?.yemek);
+    const anahtar = { ocak: 'ocakDolu', firin: 'firinDolu', hazirlik: 'hazirlikDolu' };
+    $('uyari-baslik').textContent = m(plan.durum);
+    const ozet = e ? m(anahtar[e.tur] ?? e.tur, a, d, e.fark) : m('cakisGenel');
+    const oneri = plan.ekler?.map(x => m('beklesin', yemekAdi(x.yemek), sayi(x.bek))).join(' ');
+    $('uyari-metin').textContent = [ozet, oneri || (!plan.firinEkle && m('aramaGenel'))].filter(Boolean).join(' ');
+    if (plan.firinEkle || plan.ekler?.length) {
+      b.textContent = m(plan.firinEkle ? 'firinEkle' : 'bekUygula');
+      b.hidden = false;
+      b.onclick = () => {
+        if (plan.firinEkle) taslakDegis({ ayar: { ...v.taslak.ayar, firin: 1 } });
+        else {
+          const bek = new Map(plan.ekler.map(x => [x.yemek, x.bek]));
+          taslakDegis({ yemekler: v.taslak.yemekler.map((x, i) => bek.has(i) ? { ...x, bek: bek.get(i) } : x) });
+        }
+      };
+    }
+  }
+}
+
+function yeniTaslak() {
+  const { sofra } = ornekSofra(m.dil, Date.now());
+  return { ad: m('isimsiz'), sofra, ayar: ayarDuzelt(), yemekler: [] };
+}
+
+function ac(x, secili) {
+  yaz({ taslak: structuredClone(x), secili });
+  kapat();
+  planKur();
+}
+
+const geriAlinabilir = (simdi = Date.now()) => Boolean(v.silinen && v.silinen.son > simdi);
+
+function geriAlCiz() {
+  clearTimeout(geriSure);
+  $('geri-al-alani').hidden = !geriAlinabilir();
+  if (!$('geri-al-alani').hidden) geriSure = setTimeout(geriAlCiz, v.silinen.son - Date.now() + 1);
+}
+
+function sofraSil(x) {
+  const secili = v.secili === x.id;
+  yaz({
+    sofralar: v.sofralar.filter(y => y.id !== x.id),
+    silinen: { sofra: x, son: Date.now() + 6000, secili },
+    ...(secili && { secili: null, taslak: yeniTaslak() }),
+  });
+  planKur();
+  geriAlCiz();
+  kapat();
+}
+
+function sofralarAc() {
+  const kok = oge('div');
+  const f = oge('form');
+  const ad = alan(m('kayitAdi'), v.taslak.ad, { maxLength: 80, required: true });
+  const alt = oge('div', '', 'satir-dugmeleri');
+  const kaydet = dugme(m('kaydet'), null, 'birincil');
+  kaydet.type = 'submit';
+  alt.append(kaydet, dugme(m('yeniSofra'), () => ac(yeniTaslak(), null)));
+  f.append(ad.s, alt);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!ad.g.value.trim()) { $('pencere-hata').textContent = m('eksikAd'); ad.g.focus(); return; }
+    if (!satin.var('tam') && v.taslak.yemekler.length > 4) { tamAc('yemekSinir'); return; }
+    if (!v.secili && !satin.var('tam') && v.sofralar.length) { tamAc('sofraSinir'); return; }
+    const id = v.secili ?? benzersiz();
+    const taslak = { ...v.taslak, ad: ad.g.value.trim() };
+    const x = { ...taslak, id };
+    const sofralar = v.secili ? v.sofralar.map(y => y.id === id ? x : y) : [...v.sofralar, x];
+    // Ücretsiz sürümde yeni sofra, silinenin yerini alır; geri alınsa ikinci kayıt olurdu.
+    const tamam = yaz({ taslak, sofralar, secili: id, ...(!satin.var('tam') && { silinen: null }) });
+    geriAlCiz();
+    kapat();
+    planKur();
+    if (tamam) duyur(m('kaydedildi'));
+  });
+  const liste = oge('ul', '', 'sofralar-listesi');
+  for (const x of v.sofralar) {
+    const li = oge('li');
+    const b = oge('div', '', 'satir-dugmeleri');
+    b.append(dugme(m('ac'), () => ac(x, x.id)),
+      dugme(m('cogalt'), () => {
+        if (!satin.var('tam')) { tamAc('sofraSinir'); return; }
+        const y = { ...structuredClone(x), ad: m('kopya', x.ad).slice(0, 80), id: benzersiz() };
+        yaz({ sofralar: [...v.sofralar, y] });
+        ac(y, y.id);
+      }),
+      dugme(m('sil'), () => sofraSil(x)));
+    li.append(oge('strong', x.ad), b);
+    liste.append(li);
+  }
+  kok.append(f, v.sofralar.length ? liste : oge('p', m('kayitBos')));
+  const tam = dugme(m('tam'), () => tamAc());
+  tam.id = 'tam-ac';
+  tam.hidden = satin.var('tam');
+  kok.append(tam);
+  pencere(m('sofralar'), kok);
+}
+
+function tamAc(anahtar) {
+  const kok = oge('div');
+  kok.id = 'tam-icerik';
+  const b = dugme(m('satinAl'), () => islem(false), 'birincil');
+  const yenile = dugme(m('geriYukle'), () => islem(true));
+  const durum = $('pencere-hata');
+  async function islem(geri) {
+    b.disabled = yenile.disabled = true;
+    durum.textContent = '';
+    const oldu = geri ? await satin.yenile(true) : await satin.al('tam');
+    b.disabled = yenile.disabled = false;
+    if (sitede) { kapat(); duyur(m('satinHata')); return; }
+    if (satin.var('tam')) {
+      if (!geri || $('pencere').open) tamTazele();
+    } else if (kok.isConnected && $('pencere').open) {
+      durum.textContent = m(geri ? (oldu ? 'satinYok' : 'magazaYok') :
+        (satin.bekleyen ? 'satinBekle' : 'satinHata'));
+    }
+  }
+  if (anahtar) kok.append(oge('p', m(anahtar)));
+  const eylemler = oge('div', '', 'satir-dugmeleri');
+  eylemler.append(b, ...(sitede ? [] : [yenile]));
+  kok.append(oge('p', m('tamSoz')), eylemler);
+  pencere(m('tamBaslik'), kok);
+  if (satin.bekleyen) durum.textContent = m('satinBekle');
+  satin.fiyat('tam').then(fiyat => { if (fiyat) b.textContent = `${m('satinAl')} (${fiyat})`; });
+}
+
+function tamTazele() {
+  const tam = satin.var('tam');
+  if ($('tam-ac')) $('tam-ac').hidden = tam;
+  if (tam && $('tam-icerik') && $('pencere').open) {
+    kapat();
+    duyur(m('tamAcildi'));
+  }
+  planCiz();
+}
+
+function paylasAc() {
+  const kok = oge('div', '', 'satir-dugmeleri');
+  const satirlar = paylasimSatirlari(v.taslak, { ...plan, isler: [...plan.isler].sort((a, b) => a.bas - b.bas) },
+    m, an => `${tarih(an)} ${saat(an)}`, etiket);
+  const metin = satirlar.join('\n').trimEnd();
+  const yazi = oge('textarea');
+  yazi.value = metin;
+  yazi.readOnly = true;
+  yazi.rows = 8;
+  yazi.hidden = true;
+  yazi.setAttribute('aria-label', m('isler'));
+  async function gonder(resim) {
+    try {
+      const sonuc = await paylas(resim ? { dosya: await planResmi(satirlar) } : { metin });
+      if (sonuc === 'olmadi') $('pencere-hata').textContent = m('paylasHata');
+      else {
+        if (sonuc !== 'vazgecti') olay('yolladi');
+        kapat();
+        if (['kopyalandi', 'indi'].includes(sonuc)) duyur(m(sonuc));
+      }
+    } catch { $('pencere-hata').textContent = m('paylasHata'); }
+  }
+  kok.append(dugme(m('yaziPaylas'), () => gonder(false), 'birincil'),
+    dugme(m('resimPaylas'), () => gonder(true)),
+    dugme(m('kopyala'), () => { yazi.hidden = false; yazi.focus(); yazi.select(); }), yazi);
+  pencere(m('paylas'), kok);
+}
+
+function bildirimleriYenile() {
+  if (!kabuk || deneme) return;
+  bildirimSirasi = bildirimSirasi.catch(() => {}).then(async () => {
+    const simdi = Date.now();
+    const liste = new Map();
+    for (const a of v.oturum?.isler ?? []) {
+      if (a.durum === 'suruyor' && a.son > simdi) liste.set('hepsi-sicak-' + a.id,
+        { an: a.son, baslik: m('bildirimBitti'), metin: a.ad });
+    }
+    const sonraki = sonrakiBildirimIsi(v.oturum, v.taslak.ayar, simdi);
+    if (sonraki) liste.set('hepsi-sicak-basla', { an: sonraki.bas, baslik: m('bildirimBasla'), metin: sonraki.ad });
+    const ids = new Set(v.bildirimler);
+    let hata = false;
+    for (const ad of ids) {
+      const yeni = liste.get(ad);
+      if (yeni && bildirimZamanlari.get(ad) === `${yeni.an}\0${yeni.metin}`) continue;
+      try {
+        await kabuk.postMessage({ ne: 'bildirimSil', ad });
+        ids.delete(ad);
+        bildirimZamanlari.delete(ad);
+      } catch { hata = true; }
+    }
+    for (const [ad, e] of liste) {
+      if (ids.has(ad) || e.an <= Date.now()) continue;
+      try {
+        const saniye = Math.max(1, Math.ceil((e.an - Date.now()) / 1000));
+        const sonuc = await kabuk.postMessage({ ne: 'bildirim', ad, saniye, an: e.an, baslik: e.baslik, metin: e.metin });
+        if (sonuc !== true) { hata = true; continue; }
+        bildirimAcik = true;
+        ids.add(ad);
+        bildirimZamanlari.set(ad, `${e.an}\0${e.metin}`);
+      } catch { hata = true; }
+    }
+    if ([...ids].join() !== v.bildirimler.join()) yaz({ bildirimler: [...ids] });
+    if (hata) bildirimAcik = false;
+    mutfakNotuCiz();
+  });
+}
+
+function mutfakNotuCiz() {
+  const not = mutfakNotu({ kabuk, bildirim: bildirimAcik, uyanik: uyanik && !uyanik.released });
+  const alan = $('mutfak-notu');
+  alan.hidden = !not;
+  alan.textContent = not ? m(not) : '';
+}
+
+async function ekranTut(acik) {
+  if (deneme) return;
+  if (kabuk) {
+    try { await acikTut(acik); } catch { /* Sayaç bildirimle sürebilir. */ }
+    return;
+  }
+  if (!acik) {
+    const kilit = uyanik;
+    uyanik = null;
+    if (kilit) await kilit.release().catch(() => {});
+  } else if (!uyanik && !uyanikIstegi && !document.hidden && navigator.wakeLock) {
+    uyanikIstegi = true;
+    try {
+      const kilit = await navigator.wakeLock.request('screen');
+      if (!v.oturum || $('mutfak-ekran').hidden) await kilit.release();
+      else {
+        uyanik = kilit;
+        kilit.addEventListener('release', () => {
+          if (uyanik === kilit) uyanik = null;
+          mutfakNotuCiz();
+        });
+      }
+    } catch { /* Kilit alınmadığında durum satırı boş kalır. */ }
+    finally { uyanikIstegi = false; }
+  }
+  mutfakNotuCiz();
+}
+
+function oturumKapat() {
+  const sofra = v.oturum?.sofra;
+  yaz({ oturum: null, ...(sofra && { taslak: { ...v.taslak, sofra } }) });
+  bildirimleriYenile();
+  mutfakGoster(false);
+}
+
+function mutfakGoster(acik) {
+  $('plan-ekran').hidden = acik;
+  $('mutfak-ekran').hidden = !acik;
+  document.scrollingElement.scrollTop = 0;
+  ekranTut(acik);
+  mutfakNotuCiz();
+  if (acik) {
+    mutfakImza = '';
+    mutfakCiz();
+    $('mutfak-baslik').focus({ preventScroll: true });
+  } else {
+    planKur();
+    $('urun-baslik').focus({ preventScroll: true });
+  }
+}
+
+function mutfagaGir() {
+  if (!v.oturum && plan.durum === 'plan') yaz({ oturum: oturumAc(plan) });
+  if (!v.oturum) return;
+  olay('oynadi');
+  if (!kabuk) ses.uyandir();
+  mutfakGoster(true);
+  bildirimleriYenile();
+}
+
+function isYap(id, islem) {
+  if (!v.oturum) { mutfakGoster(false); return; }
+  const yeni = isDegistir(v.oturum, id, islem, Date.now(), v.taslak.ayar);
+  if (yeni === v.oturum) return;
+  const kayma = Math.floor(yeni.sofra / dk) - Math.floor(v.oturum.sofra / dk);
+  yaz({ oturum: yeni });
+  bildirimleriYenile();
+  if (kayma) duyur(m('kaydi', sayi(kayma), saatli(yeni.sofra)));
+  mutfakCiz();
+  if ($('ana-is').hidden) $('simdi-baslik').focus({ preventScroll: true });
+  else $('ana-is').focus();
+}
+
+let mutfakImza = '';
+let sonBekleyen = '';
+function mutfakCiz(simdi = Date.now()) {
+  const o = v.oturum;
+  if (!o) {
+    if (!$('mutfak-ekran').hidden) mutfakGoster(false);
+    return;
+  }
+  const isler = baslamaSirasi(o.isler.filter(a => a.durum !== 'bitti'));
+  const suren = isler.filter(x => x.durum === 'suruyor');
+  const bekleyen = isler.filter(x => x.durum === 'bekliyor');
+  const biten = suren.filter(a => a.son <= simdi);
+  const yeniBiten = biten.filter(a => !a.caldi);
+  if (yeniBiten.length) {
+    const idler = new Set(yeniBiten.map(a => a.id));
+    yaz({ oturum: { ...o, isler: o.isler.map(a => idler.has(a.id) ? { ...a, caldi: true } : a) } });
+    if (!deneme) {
+      titre(3);
+      if (!kabuk) sureSesiniCal();
+    }
+    duyur(`${m('sureDoldu')}. ${yeniBiten.map(a => a.ad).join(', ')}`);
+    bildirimleriYenile();
+  }
+  const gelecek = sonrakiBildirimIsi(o, v.taslak.ayar, simdi)?.id ?? '';
+  if (sonBekleyen !== gelecek) {
+    sonBekleyen = gelecek;
+    bildirimleriYenile();
+  }
+  if ($('mutfak-ekran').hidden) return;
+  const uygun = uygunIsler(o, v.taslak.ayar, simdi);
+  const ana = biten[0] ?? uygun[0] ?? suren[0] ?? bekleyen[0];
+  const baslayabilir = ana && uygun.includes(ana);
+  const imza = JSON.stringify([m.dil, o.sofra, ana?.id, baslayabilir, biten.map(a => a.id),
+    isler.map(a => [a.id, a.bas, a.durum]), uygun.map(a => a.id)]);
+
+  if (imza !== mutfakImza) {
+    mutfakImza = imza;
+    $('mutfak-sofra').textContent = m('sofraMetin', saatli(o.sofra));
+    $('simdi-baslik').textContent = ana?.ad ?? m('bitti');
+    $('simdi-yemek').textContent = ana ? `${yemekAdi(ana.yemek)}, ${etiket(ana)}` : '';
+    const b = $('ana-is');
+    b.hidden = !!ana && !baslayabilir && ana.durum !== 'suruyor';
+    b.textContent = m(!ana ? 'planaDon' : ana.durum === 'suruyor' ? 'oldu' : 'basla');
+    b.onclick = !ana ? oturumKapat : () => isYap(ana.id, ana.durum === 'suruyor' ? 'bitir' : 'basla');
+    $('mutfak-listesi-bolum').hidden = !isler.length;
+    $('mutfak-listesi').replaceChildren(...isler.map((a, i) => {
+      const li = oge('li', '', i === 0 ? 'ilk-is' : '');
+      li.dataset.durum = a.durum;
+      li.append(saatOgesi(a.bas, saatli(a.bas, o.sofra)), oge('span', a.ad, `is-adi is-rengi ${a.tur}`));
+      if (a.durum === 'suruyor') {
+        const kalan = oge('span');
+        kalan.dataset.kalan = a.id;
+        li.append(kalan);
+        if (a !== ana) li.append(dugme(m('oldu'), () => isYap(a.id, 'bitir')));
+      } else if (a !== ana && uygun.includes(a)) li.append(dugme(m('basla'), () => isYap(a.id, 'basla')));
+      return li;
+    }));
+  }
+
+  const sayacAna = $('ana-sayac');
+  sayacAna.classList.toggle('suresi-doldu', !!ana && ana.durum === 'suruyor' && ana.son <= simdi);
+  sayacAna.textContent = !ana ? '' : ana.durum === 'suruyor' ? sayac(ana.son - simdi, m) :
+    baslayabilir ? m('simdiBasla') : ana.bas <= simdi ? m('bekleniyor') : sayac(ana.bas - simdi, m);
+  sayacAna.classList.toggle('sayac', !!ana && (ana.durum === 'suruyor' || ana.bas > simdi));
+  const ne = !ana ? '' : ana.durum === 'suruyor' ? m(ana.son > simdi ? 'kaldi' : 'sureDoldu') : !baslayabilir && ana.bas > simdi ? m('sonraBasla') : ''; // aynı büyük sayı iki ayrı süreyi gösterebiliyor
+  $('ana-sayac-ne').textContent = ne;
+  $('ana-sayac-ne').hidden = !ne;
+  for (const e of $('mutfak-listesi').querySelectorAll('[data-kalan]')) {
+    const a = suren.find(x => x.id === e.dataset.kalan);
+    if (a) e.textContent = a.son <= simdi ? m('sureDoldu') : m('sureKaldi', sayac(a.son - simdi, m));
+  }
+}
+
+sec('pencere-kapat', kapat);
+sec('saat-ac', () => kilitBak(() => pencere(m('sofraSaati'), saatFormu(m, v.taslak.sofra, sofra => taslakDegis({ sofra })))));
+sec('ayar-ac', () => kilitBak(() => pencere(m('mutfakAyarlari'), ayarFormu(m, v.taslak.ayar, ayar => taslakDegis({ ayar })))));
+sec('yemek-ekle', () => yemekAc());
+sec('sofralar', () => kilitBak(sofralarAc));
+sec('paylas-ac', paylasAc);
+sec('mutfaga', mutfagaGir);
+sec('mutfak-cik', () => { if (v.oturum?.isler.every(x => x.durum === 'bitti')) oturumKapat(); else mutfakGoster(false); });
+sec('geri-al', () => {
+  const x = v.silinen;
+  if (!x || x.son <= Date.now()) { geriAlCiz(); return; }
+  if (!satin.var('tam') && v.sofralar.length) { tamAc('sofraSinir'); return; }
+  const oturumuAc = x.secili && !v.secili && !v.taslak.yemekler.length && !v.oturum;
+  yaz({ sofralar: [...v.sofralar, x.sofra], silinen: null,
+    ...(oturumuAc && { taslak: x.sofra, secili: x.sofra.id }) });
+  geriAlCiz();
+  planKur();
+});
+sec('ses', () => {
+  yaz({ sessiz: !v.sessiz });
+  if (v.sessiz) clearTimeout(sesSure);
+  else ses.uyandir();
+  $('ses').setAttribute('aria-pressed', String(!v.sessiz));
+});
+for (const olay of ['click', 'keydown']) {
+  document.addEventListener(olay, () => {
+    if (!kabuk && v.oturum) ses.uyandir();
+  });
+}
+sec('dil', () => {
+  const yeni = m.dil === 'tr' ? 'en' : 'tr';
+  yaz({ dil: yeni });
+  m = dilSec(sozler, yeni);
+  m.uygula();
+  sekmeAdi(m, m('urun'));
+  planCiz();
+  mutfakCiz();
+  mutfakNotuCiz();
+});
+
+function depoyuYansit() {
+  if (deneme) return;
+  if (m.dil !== v.dil) {
+    m = dilSec(sozler, v.dil);
+    m.uygula();
+    sekmeAdi(m, m('urun'));
+  }
+  if (v.sessiz) clearTimeout(sesSure);
+  geriAlCiz();
+  if (!$('mutfak-ekran').hidden) {
+    if (!v.oturum) mutfakGoster(false);
+    else {
+      mutfakImza = '';
+      mutfakCiz();
+    }
+  } else {
+    planKur();
+  }
+  bildirimleriYenile();
+}
+
+globalThis.addEventListener('storage', o => {
+  if (o.key === 'hepsi-sicak-v1' || o.key === null) depoyuYansit();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  mutfakCiz();
+  uyariCiz();
+  if (v.oturum && !$('mutfak-ekran').hidden) {
+    ekranTut(true);
+    if (kabuk) { bildirimZamanlari.clear(); bildirimleriYenile(); }
+  }
+});
+
+function deneSofra(x) {
+  deneme = true;
+  v.taslak = x;
+  v.secili = null;
+  v.sofralar = [{ ...ornekSofra(m.dil, Date.now()), id: 'ornek' }];
+  v.oturum = null;
+  if ($('pencere').open) kapat();
+  mutfakGoster(false);
+}
+
+window.dene = {
+  yemek() { deneSofra(ornekSofra(m.dil, Date.now())); yemekAc(0); },
+  cakis() {
+    const x = ornekSofra(m.dil, Date.now());
+    const a = (tr, en, derece) => ({ ad: m.dil === 'tr' ? tr : en, bek: 10,
+      adimlar: [{ ad: m('firin'), sure: 45, tur: 'firin', derece }] });
+    deneSofra({ ...x, yemekler: [a('Güveç', 'Casserole', 200), a('Kek', 'Cake', 160)] });
+  },
+  mutfak(cok = false) {
+    const simdi = Date.now();
+    const x = ornekSofra(m.dil, simdi);
+    deneSofra(x);
+    const o = oturumAc(plan);
+    const fark = simdi - plan.bas + 2 * dk;
+    const ocaklar = o.isler.filter(a => a.tur === 'ocak').slice(0, 2);
+    const secilen = cok ? ocaklar : o.isler.slice(0, 1);
+    v.oturum = { sofra: o.sofra + fark, isler: o.isler.map(a => {
+      if (secilen.includes(a)) return { ...a, bas: simdi - 2 * dk,
+        son: simdi + Math.round(a.sure * dk) - 2 * dk, durum: 'suruyor' };
+      if (secilen.some(s => s.yemek === a.yemek && s.sira > a.sira)) return { ...a, durum: 'bitti' };
+      return { ...a, bas: Math.max(simdi + 5 * dk, a.bas + fark), son: Math.max(simdi + 5 * dk, a.bas + fark) + Math.round(a.sure * dk) };
+    }) };
+    mutfakGoster(true);
+  },
+  sofralar() { deneSofra(ornekSofra(m.dil, Date.now())); sofralarAc(); },
+  gec() { deneSofra({ ...ornekSofra(m.dil, Date.now()), sofra: Date.now() - 10 * dk }); },
+};
+
+$('ses').hidden = !!kabuk;
+m.uygula();
+sekmeAdi(m, m('urun'));
+planKur();
+geriAlCiz();
+if (v.oturum) mutfakGoster(true);
+bildirimleriYenile();
+satin.degisince = tamTazele;
+satin.yenile();
+setInterval(() => {
+  if (v.oturum || !$('mutfak-ekran').hidden) mutfakCiz();
+  else if (plan.durum === 'plan' && plan.bas < Date.now()) uyariCiz();
+}, 1000);
+hazir();
+
+return {  };
+})();
+</script>
+</body>
+</html>

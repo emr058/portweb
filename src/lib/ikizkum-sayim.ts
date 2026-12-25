@@ -1,9 +1,10 @@
 import { originAllowed } from "@/lib/applications/handler";
 import { storeConfig } from "@/lib/applications/store";
 
-// İkiz Kum'un isimsiz sayımı. Oyundan yalnız olay adları gelir, veritabanında o günün toplamı artar.
+// Oyunların isimsiz sayımı. Oyundan yalnız olay adları gelir, veritabanında o günün toplamı artar.
 // IP adresi ve tarayıcı bilgisi okunmaz, kaydedilmez. Kurulum ve sonuçlar: docs/ikizkum-sayim.md
-const EVENT = /^(acti|oynadi|linkle|dort-dakika|dondu|yolladi|deneme|gecti-([1-9]|[12]\d|30))$/;
+// Ön eksiz olanlar İkiz Kum'un. Öbür uygulamalar aynı yedi olayı kendi adlarıyla yollar; "istedi" uygulaması çıksın diyenlerdir.
+const EVENT = /^(acti|oynadi|linkle|dort-dakika|dondu|yolladi|deneme|gecti-([1-9]|[12]\d|30)|(mekik|geceyarisi|gozkarari|baklava|kurakutusu|hepsisicak)-(acti|oynadi|bitirdi|dondu|yolladi|linkle|istedi))$/;
 const MAX_BODY = 1000;
 
 const reply = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });

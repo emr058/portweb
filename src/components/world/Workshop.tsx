@@ -7,6 +7,7 @@ import { ArrowUpRight, Download, X, ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { siteConfig } from "@/data/site";
 import { currentRoles, games, worldContactLinks, worldRegions, worldScene, type WorldRegion } from "@/data/world";
+import { oyunlar } from "@/data/oyunlar";
 import { GameCard } from "./GameCard";
 import "./workshop.css";
 
@@ -97,6 +98,8 @@ export function Workshop() {
   const newGames = (place: string) => <section className="world-games" aria-label={tr ? "Yeni oyunlar" : "New games"}>
     <h2 className="world-games-title">{tr ? "Yeni oyunlar" : "New games"}</h2>
     <div className="world-games-list">{games.map(game => <GameCard key={game.id} game={game} language={language} place={place} />)}</div>
+    <ul className="world-game-icons">{oyunlar.filter(oyun => !games.some(game => game.id === oyun.id)).map(oyun => <li key={oyun.id}><a href={`/${oyun.id}`}><Image src={`/${oyun.id}/simge-192.png`} width={64} height={64} alt="" /><span>{oyun.ad}</span></a></li>)}</ul>
+    <Link className="world-action" href="/oyunlar">{tr ? "Oyunların hepsi" : "All games"}<ArrowUpRight size={16} /></Link>
   </section>;
 
   function content(region: WorldRegion, prefix = "world") {

@@ -15,6 +15,7 @@ export function Navbar() {
   const items = [
     { href: "/", label: tr ? "Atölye" : "Workshop" },
     { href: "/projects", label: tr ? "Projeler" : "Projects" },
+    { href: "/oyunlar", label: tr ? "Oyunlar" : "Games" },
     { href: "/web-sitesi", label: tr ? "Web sitesi" : "Websites" },
     { href: "/fiyatlar", label: tr ? "Fiyatlar" : "Pricing" },
     { href: "/temalar", label: tr ? "Demolar" : "Demos" },
